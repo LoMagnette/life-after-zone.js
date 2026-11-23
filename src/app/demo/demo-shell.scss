@@ -1,0 +1,40 @@
+:host { display: block; min-height: 100vh; }
+
+// Fond « aurore » doux derrière la démo.
+:host {
+  background:
+    radial-gradient(55vw 40vw at 0% -5%, rgb(233 4 100 / 0.13), transparent 70%),
+    radial-gradient(45vw 35vw at 100% 100%, rgb(133 20 245 / 0.12), transparent 70%),
+    var(--bg);
+}
+
+// Barre flottante en verre dépoli.
+header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  // Marge haute généreuse: encoche, barre de menus, overscan du projecteur.
+  padding: max(2.2rem, env(safe-area-inset-top)) 1.5rem 0.8rem;
+  background: rgb(15 14 21 / 0.6);
+  backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--glass-line);
+  flex-wrap: wrap;
+}
+
+a { color: var(--muted); text-decoration: none; &:hover { color: var(--text); } }
+
+nav { display: flex; gap: 0.5rem; flex-wrap: wrap;
+  a {
+    padding: 0.35rem 0.8rem;
+    border-radius: 99px;
+    background: var(--glass);
+    border: 1px solid var(--glass-line);
+    span { color: var(--signal); font-weight: 700; margin-right: 0.3rem; }
+    &.current { color: var(--on-accent); background: var(--accent-fill); span { color: var(--on-accent); } }
+  }
+}
+
+main { padding: 2rem 1.5rem; max-width: 1100px; margin: 0 auto; font-size: 1.3rem; }

@@ -1,0 +1,10 @@
+[
+  { "id": 1, "name": "Frites", "coat": "noir", "weight": 38, "age": 4, "trait": "Garde la porte d'entrée et le canapé." },
+  { "id": 2, "name": "Speculoos", "coat": "bringé", "weight": 34, "age": 2, "trait": "Mange ce qui tombe, et ce qui ne tombe pas." },
+  { "id": 3, "name": "Bruegel", "coat": "gris", "weight": 41, "age": 6, "trait": "Observe tout le monde depuis le fond du jardin." },
+  { "id": 4, "name": "Houblon", "coat": "fauve", "weight": 32, "age": 3, "trait": "Poli avec les visiteurs, moins avec le facteur." },
+  { "id": 5, "name": "Gaufre", "coat": "noir", "weight": 29, "age": 1, "trait": "Taille adulte, cerveau de chiot." },
+  { "id": 6, "name": "Kwak", "coat": "bringé", "weight": 36, "age": 5, "trait": "Se couche exactement là où on veut passer." },
+  { "id": 7, "name": "Manneken", "coat": "gris", "weight": 40, "age": 7, "trait": "Barbe impeccable, dignité fragile sous la pluie." },
+  { "id": 8, "name": "Poechenelle", "coat": "fauve", "weight": 31, "age": 2, "trait": "Fait rire toute la rue, pas toujours exprès." }
+]

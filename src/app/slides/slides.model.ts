@@ -1,0 +1,46 @@
+/** Animation propre à chaque image. */
+export type ImageEffect = 'flashback' | 'spotlight';
+
+export type SceneName = 'tree' | 'graph';
+
+interface Base {
+  id: string;
+  /** Notes orateur, affichées avec la touche N. */
+  notes: string;
+  /** Démo à ouvrir avec la touche D depuis cette slide (et les suivantes, jusqu'à la prochaine marque). */
+  demo?: number;
+}
+
+export interface IconText {
+  icon: string;
+  text: string;
+}
+
+/** Un ou plusieurs pictogrammes qui partagent le même texte. */
+export interface SocialGroup {
+  icons: string[];
+  text: string;
+}
+
+export type Slide = Base &
+  (
+    | { kind: 'title'; title: string; subtitle: string; meta: string }
+    | { kind: 'section'; number: number; title: string; subtitle?: string }
+    /** Scène 3D plein cadre, sans texte (la mascotte retape JavaScript au marteau). */
+    | { kind: 'workshop'; scene: 'hammer'; alt: string }
+    | { kind: 'bullets'; title: string; items: string[] }
+    | { kind: 'about'; title: string; photo: string; facts: IconText[]; socials: SocialGroup[] }
+    | { kind: 'image'; image: string; alt: string; effect?: ImageEffect; text?: string; caption?: string }
+    | { kind: 'quote'; text: string; caption?: string }
+    /** Souvenir en 3D (mascotte en papy devant la bannière DevDay 2025), avec l'effet « flash-back ». */
+    | { kind: 'memory'; scene: 'grandpa'; alt: string }
+    /** Question à la salle, devant la mascotte en 3D qui réfléchit. */
+    | { kind: 'ask'; text: string; caption?: string }
+    | { kind: 'code'; title: string; file: string; code: string; caption?: string }
+    | { kind: 'scene'; title: string; scene: SceneName; hint: string }
+  );
+
+/** Forme du fichier JSON: le code est stocké ligne par ligne pour rester lisible. */
+export type SlideJson =
+  | Exclude<Slide, { kind: 'code' }>
+  | (Omit<Extract<Slide, { kind: 'code' }>, 'code'> & { code: string[] });

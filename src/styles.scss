@@ -1,0 +1,165 @@
+:root {
+  // Palette Angular (angular.dev): rouge → rose → violet, sur un fond presque noir teinté violet.
+  --ng-red: #f11653;
+  --ng-pink: #e90464;
+  --ng-vivid-pink: #f637e3;
+  --ng-violet: #8514f5;
+  --ng-blue: #0546ff;
+  --ng-gradient: linear-gradient(120deg, #f11653 0%, #e90464 30%, #c42be8 65%, #7702ff 100%);
+  // Même dégradé, éclairci pour du texte sur fond sombre (chaque arrêt ≥ 4.5:1).
+  --ng-gradient-text: linear-gradient(120deg, #ff3d6e 0%, #f637e3 50%, #a95cff 100%);
+
+  --bg: #0f0e15;
+  --bg-2: #17151f;
+  --panel: #1d1a27;
+  --line: #2c2838;
+  --text: #f4f2f9;
+  --muted: #a39fb3;
+  --accent: #f637e3;     // rose vif Angular
+  --accent-2: #8514f5;   // violet électrique Angular
+  --accent-fill: #e90464; // aplat qui porte du texte blanc (contraste 4.5:1, AA)
+  --on-accent: #ffffff;  // texte posé sur un aplat d'accent
+  --signal: #4be3a0;     // "signal" = vert (garde son sens dans les démos)
+  --zone: #6f8cff;       // "zone" = bleu Angular, éclairci pour le fond sombre
+  --danger: #ff4d6d;
+  --glass: rgb(255 255 255 / 0.045);
+  --glass-line: rgb(255 255 255 / 0.1);
+  --field: rgb(0 0 0 / 0.28);
+  --field-line: rgb(255 255 255 / 0.18);
+  --mono: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
+  --sans: 'Dosis', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  font-weight: 500;
+}
+
+button {
+  font: inherit;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--glass);
+  border: 1px solid var(--glass-line);
+  border-radius: 99px;
+  padding: 0.55rem 1.3rem;
+  cursor: pointer;
+  transition: background 150ms, transform 150ms, box-shadow 150ms;
+  &:hover { background: rgb(255 255 255 / 0.09); transform: translateY(-1px); }
+  &:active { transform: translateY(0); }
+  &:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  &:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+  &.primary {
+    border-color: transparent;
+    background: linear-gradient(135deg, var(--accent-fill), var(--accent-2));
+    color: var(--on-accent);
+    box-shadow: 0 6px 24px -6px rgb(233 4 100 / 0.55);
+    &:hover { box-shadow: 0 10px 30px -6px rgb(233 4 100 / 0.7); }
+  }
+}
+
+input, select {
+  font: inherit;
+  font-size: 1.05rem;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--text);
+  background: var(--field);
+  border: 1px solid var(--field-line);
+  border-radius: 12px;
+  padding: 0.6rem 0.9rem;
+  min-width: 0;
+  transition: border-color 150ms, box-shadow 150ms;
+  &::placeholder { color: var(--muted); opacity: 0.7; }
+  &:hover { border-color: rgb(255 255 255 / 0.3); }
+  &:focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 0 0 4px rgb(246 55 227 / 0.22); }
+  &[aria-invalid='true'], &.ng-invalid.ng-touched { border-color: var(--danger); }
+}
+select option { background: #17151f; color: var(--text); }
+
+code, pre { font-family: var(--mono); }
+
+// --- Démos -------------------------------------------------------------
+.card {
+  background: var(--glass);
+  border: 1px solid var(--glass-line);
+  border-radius: 24px;
+  padding: 1.4rem 1.7rem;
+  box-shadow: 0 20px 50px -30px rgb(0 0 0 / 0.8), inset 0 1px 0 rgb(255 255 255 / 0.06);
+  backdrop-filter: blur(14px);
+  h3 { margin: 0 0 0.6rem; font-weight: 700; }
+  &.good { border-color: var(--signal); box-shadow: 0 0 0 3px rgb(75 227 160 / 0.15); }
+  &.bad { border-color: var(--danger); box-shadow: 0 0 0 3px rgb(255 77 109 / 0.15); }
+}
+label { font-size: 0.85rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.2rem; }
+.row { display: flex; gap: 0.7rem; align-items: center; flex-wrap: wrap; }
+.big { font-size: 3.6rem; font-weight: 700; font-variant-numeric: tabular-nums; margin: 0.4rem 0; }
+.muted { color: var(--muted); }
+.error { color: var(--danger); margin: 0.3rem 0 0; font-size: 0.95rem; text-transform: none; letter-spacing: 0; font-weight: 500; }
+pre.snippet {
+  background: var(--field);
+  border: 1px solid var(--glass-line);
+  border-radius: 18px;
+  padding: 1rem 1.3rem;
+  overflow: auto;
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+h1.demo-title {
+  margin: 0 0 0.3rem;
+  font-size: 2.8rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  background: linear-gradient(90deg, var(--text), var(--accent));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+p.lead { margin: 0 0 1.6rem; color: var(--muted); font-size: 1.2rem; }
+
+// --- Transition « caméra qui suit la mascotte » ------------------------------
+// Activée seulement pour un changement de slide (classe pan-right sur <html>, voir slide-shell).
+// Seule la scène glisse, d'exactement sa largeur: la mascotte garde sa place d'une slide à l'autre.
+html.pan-right .stage { view-transition-name: slide-stage; }
+html.pan-right::view-transition-old(root) { display: none; }
+html.pan-right::view-transition-new(root) { animation: none; }
+html.pan-right::view-transition-image-pair(slide-stage) { overflow: hidden; }
+html.pan-right::view-transition-group(slide-stage) { animation-duration: 900ms; }
+html.pan-right::view-transition-old(slide-stage),
+html.pan-right::view-transition-new(slide-stage) {
+  mix-blend-mode: normal;
+  animation: 900ms cubic-bezier(0.55, 0, 0.3, 1) both;
+}
+html.pan-right::view-transition-old(slide-stage) { animation-name: pan-out; }
+html.pan-right::view-transition-new(slide-stage) { animation-name: pan-in; }
+@keyframes pan-out { to { transform: translateX(-100%); } }
+@keyframes pan-in { from { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) {
+  html.pan-right::view-transition-old(slide-stage),
+  html.pan-right::view-transition-new(slide-stage) { animation: none; }
+}
+
+// --- Fondu court entre deux slides qui partagent la même scène 3D (question → marteau) ---------
+html.crossfade::view-transition-old(root),
+html.crossfade::view-transition-new(root) { animation-duration: 450ms; }
+
+// --- Iris: la slide suivante s'ouvre en cercle depuis le centre (on sort du microscope) --------
+html.iris::view-transition-old(root) { animation: none; }
+html.iris::view-transition-new(root) {
+  mix-blend-mode: normal;
+  animation: iris-open 1000ms cubic-bezier(0.35, 0, 0.2, 1) both;
+}
+@keyframes iris-open {
+  from { clip-path: circle(0% at 50% 50%); }
+  to { clip-path: circle(75% at 50% 50%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  html.iris::view-transition-new(root) { animation: none; }
+}

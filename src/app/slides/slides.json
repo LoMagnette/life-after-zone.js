@@ -1,0 +1,326 @@
+[
+  {
+    "id": "title",
+    "kind": "title",
+    "title": "Angular sans Zone",
+    "subtitle": "Quand le futur devient la valeur par défaut",
+    "meta": "Loïc Magnette · BeJUG",
+    "notes": "Accueil. Rappeler que c'est la suite de 'Faster, Lighter, Stronger'. Ce soir, la dernière étape du repo: zoneless. Mentionner que la démo est dans le même navigateur (touche D)."
+  },
+  {
+    "id": "me",
+    "kind": "about",
+    "title": "Loïc Magnette",
+    "photo": "/images/lma-2026.jpg",
+    "facts": [
+      {
+        "icon": "/images/icon-dev.png",
+        "text": "Java & Angular"
+      },
+      {
+        "icon": "/images/icon-family.png",
+        "text": "Papa"
+      },
+      {
+        "icon": "/images/icon-dog.png",
+        "text": "Bouvier des Flandres"
+      },
+      {
+        "icon": "/images/bejug-duke.png",
+        "text": "Co-orga du BeJUG"
+      }
+    ],
+    "socials": [
+      {
+        "icons": [
+          "/images/bluesky.png",
+          "/images/github.png",
+          "/images/linkedin.png"
+        ],
+        "text": "@LoMagnette"
+      },
+      {
+        "icons": [
+          "/images/globe.png"
+        ],
+        "text": "lomagnette.github.io"
+      }
+    ],
+    "notes": "30 secondes. Le bouvier sert de transition: c'est le chien du fil rouge de la session et le héros de toutes les démos. Ne pas s'attarder."
+  },
+  {
+    "id": "previously",
+    "kind": "memory",
+    "scene": "grandpa",
+    "alt": "Précédemment : DevDay 2025, Mons",
+    "notes": "Résumé rapide, 30 secondes max. Le dernier commit du repo précédent était 'zoneless'. Aujourd'hui on explique ce qu'il y a derrière et comment y arriver sur un vrai projet. La mascotte en papy devant la bannière DevDay 2025, sans texte: elle fait le travail. Signaux, control flow, resource, un commit par étape, et le dernier commit: zoneless."
+  },
+  {
+    "id": "question",
+    "kind": "ask",
+    "text": "Qui a encore zone.js ?",
+    "caption": "Et qui sait pourquoi ?",
+    "notes": "Question à la salle, lever de mains. Je ne juge personne, j'en ai plusieurs dans des projets clients. Annoncer: trois choses à retenir, seulement trois."
+  },
+  {
+    "id": "s1",
+    "kind": "workshop",
+    "scene": "hammer",
+    "alt": "La mascotte Angular retape un bloc JavaScript à coups de marteau",
+    "notes": "Zone.js, c'est la mascotte qui retape JavaScript à coups de marteau: chaque API (setTimeout, Promise, events) est clouée pour savoir quand quelque chose a bougé. Laisser tomber un ou deux coups de marteau, puis il sort le microscope: on plonge dans l'arbre des composants."
+  },
+  {
+    "id": "zone-vs-signal",
+    "kind": "scene",
+    "title": "Zone.js vs Signal",
+    "scene": "tree",
+    "hint": "zone.js ou signaux ?",
+    "notes": "Laisser tourner 20 secondes en mode zone, puis basculer. Dans la vraie vie, OnPush limitait déjà la casse, mais il fallait le demander. Ici le compteur compte les composants re-rendus."
+  },
+  {
+    "id": "zone-price",
+    "kind": "bullets",
+    "title": "Le prix",
+    "items": [
+      "Re-rendus invisibles",
+      "Stack traces illisibles",
+      "Bundle plus lourd"
+    ],
+    "notes": "Anecdote client: un écran de 400 lignes qui se redessinait à chaque mouvement de souris. Trust me, I've done that. Ne pas se moquer de zone.js, il a rendu énormément de services. Détails si besoin: contrôle approximatif ('pourquoi ça s'est redessiné ?'), libs qui cassent le patching (async/await natif)."
+  },
+  {
+    "id": "s2",
+    "kind": "section",
+    "number": 2,
+    "title": "Ce qui a changé",
+    "subtitle": "Angular 21, puis 22",
+    "notes": ""
+  },
+  {
+    "id": "timeline",
+    "kind": "bullets",
+    "title": "Deux versions",
+    "items": [
+      "21 : zoneless par défaut",
+      "22 : OnPush par défaut",
+      "22 : Signal Forms stables"
+    ],
+    "notes": "ATTENTION: vérifier cette chronologie avant le jour J sur angular.dev. D'après mes sources, zoneless par défaut = 21, OnPush par défaut = 22. L'abstract dit 22 pour les deux, donc dire 'avec 21 puis 22' sans insister. Contexte: 17-19 control flow et signaux, 20 zoneless en preview développeur et resource."
+  },
+  {
+    "id": "triggers",
+    "kind": "bullets",
+    "title": "Qui déclenche un rendu ?",
+    "items": [
+      "Un signal lu dans le template",
+      "Un événement du template",
+      "markForCheck, AsyncPipe",
+      "Rien d’autre"
+    ],
+    "notes": "C'est LA slide à retenir pour la migration: la liste est courte. Si ça ne rentre pas dans cette liste, l'écran ne bougera pas. On voit ça tout de suite en démo. Détail: ComponentRef.setInput() compte aussi. Pas de setTimeout magique."
+  },
+  {
+    "id": "config",
+    "kind": "code",
+    "title": "Le fichier de config",
+    "file": "app.config.ts",
+    "code": [
+      "// Avant",
+      "provideZoneChangeDetection({ eventCoalescing: true })",
+      "",
+      "// Maintenant",
+      "// rien à écrire"
+    ],
+    "caption": "Le code que je n’écris pas est le code qui n’a pas de bug.",
+    "notes": "Montrer le vrai app.config.ts de ce projet. Pas de zone.js dans package.json non plus."
+  },
+  {
+    "id": "s3",
+    "kind": "section",
+    "number": 3,
+    "title": "Penser en signaux",
+    "subtitle": "Le modèle mental",
+    "notes": ""
+  },
+  {
+    "id": "box",
+    "kind": "quote",
+    "text": "Un signal, c’est mon bouvier qui aboie devant la bonne porte.",
+    "caption": "Zone.js, c’était faire le tour de toute la maison à chaque bruit.",
+    "notes": "L'analogie de ce talk (le chien remplace le mouton du talk précédent). Bouvier des Flandres, c'est un chien de garde: il ne patrouille pas, il prévient. Placer une anecdote perso avec le chien ici. Dire qu'avec un signal, Angular sait exactement qui dépend de quoi, donc quelle porte regarder."
+  },
+  {
+    "id": "graph",
+    "kind": "scene",
+    "title": "Un graphe de dépendances",
+    "scene": "graph",
+    "hint": "Cliquez sur un signal",
+    "notes": "Cliquer sur A puis sur B. Seuls les computed qui dépendent du signal modifié se rallument. Le template est un consommateur comme un autre. L'effect est en bout de chaîne, en dernier recours. [D → démo 1] Point de départ du chenil. Starter: le champ de classe ne met plus l'écran à jour. Montrer que la valeur a changé (bouton 'autre événement'), puis passer en signal en live. Cheat sheet: src/app/demo/solutions/step1.md.",
+    "demo": 1
+  },
+  {
+    "id": "trap-code",
+    "kind": "code",
+    "title": "Une ligne",
+    "file": "counter.ts",
+    "code": [
+      "// Avant",
+      "count = 0;",
+      "setTimeout(() => this.count++, 500);",
+      "",
+      "// Après",
+      "count = signal(0);",
+      "setTimeout(() => this.count.update(c => c + 1), 500);"
+    ],
+    "notes": "Caveat: markForCheck() fonctionne aussi, mais c'est un pansement. Le signal exprime la dépendance, markForCheck exprime juste 'je crois que quelque chose a changé'. Je ne dis pas qu'il faut tout passer en signal d'un coup. [D → démo 2] On repart de l'étape 1 réparée et on ajoute trois cartes (Eager). Chaque aboiement les redessine. Live: supprimer la ligne changeDetection. Cheat sheet: step2.md.",
+    "demo": 2
+  },
+  {
+    "id": "traps",
+    "kind": "bullets",
+    "title": "Les pièges",
+    "items": [
+      "Muter un objet dans un signal",
+      "Un effect qui écrit un signal",
+      "Un champ modifié en async",
+      "Une lib qui comptait sur zone.js"
+    ],
+    "notes": "Pour chaque piège, une phrase: 'je l'ai fait, voilà ce que j'ai vu'. L'effect qui écrit un signal est le plus courant. Please, linkedSignal."
+  },
+  {
+    "id": "s4",
+    "kind": "section",
+    "number": 4,
+    "title": "Les données",
+    "subtitle": "resource et httpResource",
+    "notes": ""
+  },
+  {
+    "id": "resource-code",
+    "kind": "code",
+    "title": "Lire, de façon réactive",
+    "file": "kennel.ts",
+    "code": [
+      "dogs = httpResource<Dog[]>(",
+      "  () => '/api/dogs?coat=' + this.coat(),",
+      ");",
+      "",
+      "@if (dogs.isLoading()) { … }",
+      "@for (d of dogs.value(); track d.id) { … }"
+    ],
+    "caption": "Pas de subscribe.",
+    "notes": "Quand category change, la requête précédente est annulée et une nouvelle part. Mentionner status(), error(), reload(). Caveat: resource est fait pour la LECTURE. [D → démo 3] On repart de l'étape 2 et on remplace la liste en dur par un chargement. Starter: subscribe + champs de classe, 'Chargement…' à vie, sauf si on aboie ou tape dans le filtre (le fameux 'ça marche des fois'). Live: httpResource + computed. Cheat sheet: step3.md.",
+    "demo": 3
+  },
+  {
+    "id": "s5",
+    "kind": "section",
+    "number": 5,
+    "title": "Les formulaires",
+    "subtitle": "Signal Forms",
+    "notes": ""
+  },
+  {
+    "id": "forms-code",
+    "kind": "code",
+    "title": "Le modèle est un signal",
+    "file": "dog-form.ts",
+    "code": [
+      "model = signal({ name: '', weight: 35 });",
+      "",
+      "dogForm = form(this.model, (p) => {",
+      "  required(p.name);",
+      "  min(p.weight, 20);",
+      "});",
+      "",
+      "<input [formField]=\"dogForm.name\" />"
+    ],
+    "caption": "Pas de schematic depuis Reactive Forms.",
+    "notes": "Montrer que le model reste la source de vérité: pas de valueChanges, pas de patchValue. Pour les gros formulaires existants, ne pas tout migrer, commencer par les nouveaux. [D → démo 4] On repart de l'étape 3 et on ajoute le formulaire d'inscription, câblé à la main. Live: form() + validateurs + [formField]. Inscrire 'Abc' ajoute une carte sans redessiner les autres. C'est l'app complète. Cheat sheet: step4.md.",
+    "demo": 4
+  },
+  {
+    "id": "s6",
+    "kind": "section",
+    "number": 6,
+    "title": "Migrer",
+    "subtitle": "Sans tout casser",
+    "notes": ""
+  },
+  {
+    "id": "migration-steps",
+    "kind": "bullets",
+    "title": "Trois réflexes",
+    "items": [
+      "Une version à la fois",
+      "OnPush, puis signaux",
+      "Hybride, puis sans zone.js"
+    ],
+    "notes": "Si on a compris les démos, la migration n'a rien de mystérieux. Un composant qui ne se met plus à jour, c'est la démo 1. Un composant qui se redessine trop, c'est la démo 2. Un subscribe qui écrit dans un champ, c'est la démo 3. Ne pas faire 17 → 22 en une fois. Les tests aident: whenStable() à la place de tick() et fakeAsync, et ils cassent avant la prod sur ce qui comptait sur zone.js. Ayez des tests, s'il vous plaît."
+  },
+  {
+    "id": "hybrid-code",
+    "kind": "code",
+    "title": "Le mode hybride",
+    "file": "app.config.ts",
+    "code": [
+      "provideZonelessChangeDetection()",
+      "",
+      "// zone.js est encore là,",
+      "// mais ne pilote plus rien"
+    ],
+    "caption": "Les écrans qui figent disent quoi migrer.",
+    "notes": "Vérifier le nom exact de la fonction dans la version cible avant la démo. Astuce: lancer l'app en dev, parcourir les écrans, noter ceux qui ne se mettent plus à jour. Pour les tests: await fixture.whenStable() à la place de fixture.detectChanges(); tick()."
+  },
+  {
+    "id": "s7",
+    "kind": "section",
+    "number": 7,
+    "title": "Et après ?",
+    "subtitle": "Ce qui se prépare",
+    "notes": ""
+  },
+  {
+    "id": "selectorless",
+    "kind": "code",
+    "title": "Selectorless",
+    "file": "preview — la syntaxe peut bouger",
+    "code": [
+      "<app-dog [dog]=\"d\" />",
+      "",
+      "// devient",
+      "<DogCard [dog]=\"d\" />"
+    ],
+    "notes": "ATTENTION: vérifier l'état exact (preview / stable) et la syntaxe avant le talk, mes sources sont contradictoires. Le principe: le template référence la classe, pas une chaîne."
+  },
+  {
+    "id": "mutations",
+    "kind": "bullets",
+    "title": "Mutations",
+    "items": [
+      "resource lit",
+      "Et pour écrire ?",
+      "Pas d’API officielle, pour l’instant"
+    ],
+    "notes": "Ne rien promettre. Je n'ai pas trouvé de RFC officielle au moment de préparer, à revérifier. Probably don't put it in production tomorrow. Pistes existantes: HttpClient + signal à la main, NgRx Toolkit, TanStack Query. L'idée: un état pending/error/value pour une écriture."
+  },
+  {
+    "id": "three",
+    "kind": "bullets",
+    "title": "Trois choses",
+    "items": [
+      "Dire à Angular quand ça change",
+      "Les signaux d’abord",
+      "Migrer par petites étapes"
+    ],
+    "notes": "Trois, seulement trois. Puis: allez tester, amusez-vous."
+  },
+  {
+    "id": "end",
+    "kind": "title",
+    "title": "Merci !",
+    "subtitle": "Allez tester, amusez-vous",
+    "meta": "github.com/LoMagnette · @LoMagnette",
+    "notes": "Lien du repo (une étape par commit). Questions. Donner du feedback, pas seulement à moi, à tous les speakers."
+  }
+]

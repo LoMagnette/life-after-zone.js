@@ -1,0 +1,482 @@
+:host { display: block; height: 100vh; }
+
+.viewport {
+  position: relative;
+  height: 100%;
+  display: flex;
+  background: var(--bg);
+  overflow: hidden;
+}
+
+.stage {
+  position: relative;
+  margin: auto;
+  width: min(100vw, calc(100vh * 16 / 9));
+  aspect-ratio: 16 / 9;
+  container-type: inline-size;
+  overflow: hidden;
+  // Deux grosses taches de couleur, floues, pour casser les angles
+  background:
+    radial-gradient(60cqw 45cqw at 5% -10%, rgb(233 4 100 / 0.16), transparent 70%),
+    radial-gradient(50cqw 40cqw at 105% 110%, rgb(133 20 245 / 0.18), transparent 70%),
+    var(--bg);
+}
+
+.has-notes { width: min(70vw, calc(100vh * 16 / 9)); margin-left: 0; }
+
+.bg { position: absolute; inset: 0; z-index: 0; }
+// Fond neutre de studio pour la mascotte (le canvas three.js est transparent).
+// Scène du souvenir: une salle chaude et sombre derrière la mascotte en papy.
+.bg.stage { background: radial-gradient(ellipse 80% 90% at 45% 40%, #4a3b34 0%, #2b211d 55%, #120d0c 100%); }
+.bg.neutral { background: radial-gradient(ellipse 70% 80% at 36% 52%, #3a3746 0%, #25222f 48%, #13121a 100%); }
+
+// Images plein cadre: chacune a son animation (voir `effect` dans slides.json).
+@keyframes backdrop-in { from { opacity: 0; } }
+.backdrop {
+  overflow: hidden;
+  animation: backdrop-in 700ms ease-out both;
+  img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; display: block; }
+  > i, > b { position: absolute; display: block; pointer-events: none; font-style: normal; }
+  &::before { // vignette
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    background: radial-gradient(120% 90% at 50% 45%, transparent 55%, rgb(15 14 21 / 0.55) 100%);
+    pointer-events: none;
+  }
+}
+
+// --- « Précédemment »: flash-back de vieux projecteur ----------------------
+@keyframes develop {
+  from { filter: sepia(1) contrast(1.35) brightness(0.65) saturate(0.5); }
+  60% { filter: sepia(0.55) contrast(1.15) brightness(0.9) saturate(0.85); }
+  to { filter: none; }
+}
+@keyframes bars { from { height: 0; } to { height: 4.6cqw; } }
+@keyframes beam { 0%, 100% { opacity: 0.65; } 50% { opacity: 0.8; } }
+@keyframes mote {
+  0% { opacity: 0; transform: translate(0, 0); }
+  15%, 80% { opacity: 0.85; }
+  100% { opacity: 0; transform: translate(var(--dx), -6cqw); }
+}
+.fx-flashback {
+  img, .film { animation: develop 4.5s ease-out both; }
+  .beam {
+    inset: 0;
+    z-index: 1;
+    mix-blend-mode: screen;
+    background: linear-gradient(105deg, rgb(255 236 190 / 0.34), rgb(255 236 190 / 0.06) 55%, transparent 80%);
+    clip-path: polygon(0 0, 100% 0, 100% 62%, 0 22%);
+    animation: beam 9s ease-in-out infinite;
+  }
+  .mote {
+    z-index: 1;
+    left: calc(var(--x) * 1%);
+    top: calc(var(--y) * 1%);
+    width: var(--s);
+    height: var(--s);
+    border-radius: 50%;
+    background: rgb(255 244 214 / 0.9);
+    box-shadow: 0 0 0.6cqw rgb(255 232 170 / 0.8);
+    opacity: 0;
+    animation: mote var(--d) var(--w) linear infinite;
+  }
+  .grain {
+    inset: -10%;
+    z-index: 2;
+    opacity: 0.1;
+    mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1.4 -.2'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  }
+  .bar {
+    left: 0;
+    right: 0;
+    z-index: 4;
+    height: 0;
+    background: #050505;
+    animation: bars 2s 0.2s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+    &.top { top: 0; }
+    &.bottom { bottom: 0; }
+  }
+}
+
+// --- « Qui a encore zone.js ? »: un projecteur cherche dans la salle -------
+@property --sx { syntax: '<percentage>'; inherits: false; initial-value: 10%; }
+@property --sy { syntax: '<percentage>'; inherits: false; initial-value: 70%; }
+@property --sr { syntax: '<percentage>'; inherits: false; initial-value: 13%; }
+@keyframes search {
+  0%   { --sx: 6%;  --sy: 74%; --sr: 13%; }
+  22%  { --sx: 82%; --sy: 70%; --sr: 13%; }
+  44%  { --sx: 24%; --sy: 76%; --sr: 13%; }
+  70%  { --sx: 56%; --sy: 44%; --sr: 17%; }
+  100% { --sx: 54%; --sy: 48%; --sr: 130%; }
+}
+@keyframes rise {
+  0% { opacity: 0; translate: 0 0; rotate: 0deg; }
+  12% { opacity: 1; }
+  85% { opacity: 0.8; }
+  100% { opacity: 0; translate: var(--dx) -62cqw; rotate: var(--rot); }
+}
+@keyframes ping {
+  0%, 100% { transform: translate(-50%, -50%) scale(0.7); opacity: 0; }
+  30% { opacity: 0.9; }
+  70% { transform: translate(-50%, -50%) scale(1.5); opacity: 0; }
+}
+.fx-spotlight {
+  .dark {
+    inset: 0;
+    z-index: 3;
+    background: radial-gradient(circle at var(--sx) var(--sy), transparent calc(var(--sr) * 0.55), rgb(6 6 10 / 0.94) var(--sr));
+    animation: search 5.2s 0.3s cubic-bezier(0.55, 0, 0.25, 1) both;
+  }
+  .ping {
+    left: 75.5%;
+    top: 22%;
+    width: 13cqw;
+    aspect-ratio: 1;
+    z-index: 1;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgb(255 190 110 / 0.6), transparent 65%);
+    opacity: 0;
+    animation: ping 2.4s 5.6s ease-out infinite;
+  }
+  .qm {
+    z-index: 2;
+    left: calc(var(--x) * 1%);
+    bottom: -8cqw;
+    font-size: var(--s);
+    font-weight: 700;
+    line-height: 1;
+    color: #fff3d6;
+    text-shadow: 0 0.15cqw 0 rgb(90 30 10 / 0.9), 0 0 1.4cqw rgb(255 190 110 / 0.8);
+    opacity: 0;
+    animation: rise var(--d) var(--w) ease-out infinite;
+  }
+}
+
+@keyframes ask-in { from { opacity: 0; transform: translateX(3cqw); } }
+.slide.overlay {
+  width: 30cqw;
+  margin-left: auto;
+  align-items: flex-end;
+  justify-content: flex-end;
+  text-align: right;
+  padding: 0 4cqw 8cqw 0;
+  gap: 1cqw;
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 0 -8cqw;
+    z-index: -1;
+    background: linear-gradient(90deg, transparent, rgb(15 14 21 / 0.7) 45%);
+  }
+  .ask {
+    margin: 0;
+    font-size: 4.8cqw;
+    font-weight: 700;
+    line-height: 1;
+    text-wrap: balance;
+    animation: ask-in 700ms 500ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
+  }
+  .caption { font-size: 2.2cqw; animation: ask-in 700ms 750ms cubic-bezier(0.2, 0.9, 0.3, 1) both; color: var(--accent); }
+  // Lettres de la question: elles éclatent quand le bloc JS tombe dessus (classe splash).
+  .word { display: inline-block; white-space: nowrap; } // on ne coupe pas au milieu d'un mot
+  .letter { display: inline-block; }
+  &::before { transition: opacity 400ms; }
+  &.splash {
+    &::before { opacity: 0; }
+    .letter { animation: letter-splash 900ms var(--w) cubic-bezier(0.2, 0.7, 0.4, 1) both; }
+  }
+  // La question n'arrive qu'une fois la salle éclairée.
+  &.late {
+    .ask { animation-delay: 4.9s; }
+    .caption { animation-delay: 5.3s; }
+  }
+}
+
+@keyframes letter-splash {
+  0% { transform: none; opacity: 1; }
+  15% { transform: translate(calc(var(--dx) * 0.2), calc(var(--dy) * 0.35)) rotate(calc(var(--r) * 0.2)) scale(1.15); }
+  100% { transform: translate(var(--dx), calc(var(--dy) * -0.4 + 30cqw)) rotate(var(--r)) scale(0.7); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .backdrop, .backdrop *, .backdrop::after, .overlay .ask, .overlay .caption { animation: none !important; }
+  .fx-spotlight .dark, .fx-spotlight .qm, .fx-flashback .mote, .fx-flashback .grain { display: none; }
+}
+
+.slide {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  padding: 7cqw 9cqw;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2.2cqw;
+  pointer-events: none;
+  animation: enter 350ms ease-out;
+  > * { pointer-events: auto; }
+}
+
+@keyframes enter { from { opacity: 0; transform: translateY(1.2cqw); } }
+@media (prefers-reduced-motion: reduce) { .slide { animation: none; } }
+
+h1 {
+  margin: 0;
+  font-size: 10cqw;
+  font-weight: 700;
+  line-height: 0.95;
+  letter-spacing: -0.01em;
+  background: var(--ng-gradient-text);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+h2 { margin: 0; font-size: 6cqw; font-weight: 700; line-height: 1; }
+
+.subtitle { margin: 0; font-size: 3.2cqw; color: var(--muted); text-wrap: balance; max-width: 60cqw; }
+.meta { margin: 3cqw 0 0; font-size: 2cqw; color: var(--muted); }
+.caption { margin: 0; font-size: 2.4cqw; color: var(--muted); }
+
+@keyframes pop { 0% { opacity: 0; transform: translateY(2cqw) scale(0.6); } 70% { transform: translateY(-0.3cqw) scale(1.06); } 100% { opacity: 1; transform: none; } }
+@keyframes slide-in { from { opacity: 0; transform: translateX(-3cqw); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes bob { 50% { transform: translateY(-0.5cqw); } }
+
+.title { justify-content: center; max-width: 62cqw; }
+
+// Qui suis-je: photo, nom, quatre icônes, réseaux.
+.about {
+  flex-direction: row;
+  align-items: center;
+  gap: 6cqw;
+  max-width: none;
+  width: 100%;
+
+  .portrait {
+    position: relative;
+    flex: none;
+    width: 30cqw;
+    aspect-ratio: 1;
+    animation: pop 700ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+    // Anneau dégradé qui tourne doucement derrière la photo.
+    &::before {
+      content: '';
+      position: absolute;
+      inset: -1.1cqw;
+      border-radius: 50%;
+      background: conic-gradient(from 0deg, var(--accent), var(--accent-2), var(--zone), var(--accent));
+      filter: blur(0.4cqw);
+      animation: spin 14s linear infinite;
+    }
+    img {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      object-fit: cover;
+      object-position: 62% 30%;
+      border: 0.7cqw solid var(--bg);
+    }
+  }
+
+  .who { display: flex; flex-direction: column; gap: 2.6cqw; min-width: 0; }
+  h2 { font-size: 7.5cqw; animation: slide-in 600ms 150ms cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+
+  ul { list-style: none; margin: 0; padding: 0; gap: 0; }
+  li { font-size: 2.6cqw; line-height: 1.15; &:first-child { color: var(--text); font-weight: 500; } }
+
+  .facts {
+    display: flex;
+    flex-direction: row;
+    gap: 5cqw;
+    margin-top: 5cqw;
+    margin-bottom: 10cqw;
+
+    li {
+      animation: pop 600ms calc(450ms + var(--i) * 140ms) cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+      img { display: block; width: 6.2cqw; height: 6.2cqw; animation: bob 3.4s calc(var(--i) * 0.5s) ease-in-out infinite; }
+    }
+  }
+
+  .socials {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 1.2cqw 1.6cqw;
+    li {
+      display: flex;
+      align-items: center;
+      gap: 1.2cqw;
+      padding: 0.8cqw 2cqw 0.8cqw 1cqw;
+      border-radius: 99px;
+      background: rgb(255 255 255 / 0.06);
+      font-size: 2.3cqw;
+      animation: slide-in 500ms calc(1100ms + var(--i) * 150ms) cubic-bezier(0.2, 0.9, 0.3, 1) both;
+    }
+    .icons { display: flex; gap: 0.6cqw; }
+    img { width: 2.6cqw; height: 2.6cqw; border-radius: 0.7cqw; }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .about, .about * , .about *::before { animation: none !important; }
+}
+
+.section {
+  .number {
+    font-size: 22cqw;
+    font-weight: 700;
+    line-height: 0.8;
+    background: linear-gradient(160deg, var(--accent), var(--accent-2));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  h2 { font-size: 8cqw; }
+}
+
+ul {
+  margin: 2cqw 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 1.6cqw;
+}
+li {
+  font-size: 4.2cqw;
+  font-weight: 500;
+  line-height: 1.1;
+  &:first-child { color: var(--accent); font-weight: 700; }
+}
+
+.quote {
+  blockquote {
+    margin: 0;
+    font-size: 7.4cqw;
+    font-weight: 700;
+    line-height: 1;
+    max-width: 75cqw;
+  }
+}
+
+.file {
+  align-self: flex-start;
+  font: 500 1.6cqw var(--mono);
+  color: var(--on-accent);
+  background: var(--accent-fill);
+  padding: 0.5cqw 1.5cqw;
+  border-radius: 99px;
+  margin-bottom: -1cqw;
+  position: relative;
+  z-index: 2;
+}
+
+pre.code {
+  margin: 0;
+  background: #0b0a10;
+  border-radius: 3cqw;
+  padding: 3.2cqw 3.6cqw;
+  font: 500 2.2cqw/1.6 var(--mono);
+  color: #eeeaf7;
+  overflow: auto;
+  align-self: flex-start;
+  max-width: 100%;
+}
+
+.scene {
+  justify-content: space-between;
+  padding-bottom: 5cqw;
+  h2 { font-size: 5cqw; }
+}
+
+// « Zone.js vs Signal »: en haut à droite, la mascotte puis le gros compteur qu'elle regarde.
+.tree-hud {
+  position: absolute;
+  top: 2.5cqw;
+  right: 4cqw;
+  z-index: 3;
+  display: flex;
+  align-items: flex-start;
+  pointer-events: none;
+}
+.hud-mascot {
+  flex: none;
+  width: 19cqw;
+  height: 21cqw;
+  margin: -1.5cqw -1cqw 0 0;
+}
+.tree-counter {
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.3cqw;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--zone);
+  text-align: right;
+  transition: color 300ms;
+  &:hover { background: none; transform: none; }
+  .mode { font: 600 1.9cqw var(--mono); letter-spacing: 0.06em; text-transform: uppercase; }
+  strong { font-size: 10cqw; font-weight: 700; line-height: 0.9; font-variant-numeric: tabular-nums; }
+  .label { font-size: 1.7cqw; color: var(--muted); }
+  &.signal { color: var(--signal); }
+}
+
+.notes {
+  width: 30vw;
+  padding: 1.5rem;
+  background: var(--bg-2);
+  overflow: auto;
+  font-size: 1.2rem;
+  h3 { margin-top: 0; color: var(--muted); font-size: 1rem; }
+  p { line-height: 1.5; }
+}
+
+.overview {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  background: rgb(15 14 21 / 0.95);
+  padding: 2rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 0.8rem;
+  overflow: auto;
+  align-content: start;
+  button {
+    text-align: left;
+    padding: 1rem 1.2rem;
+    min-height: 5rem;
+    border-radius: 24px;
+    small { display: block; color: var(--muted); }
+    &.current { background: var(--accent-fill); color: var(--on-accent); small { color: var(--on-accent); } }
+  }
+}
+
+.progress {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 4px;
+  border-radius: 0 4px 4px 0;
+  background: var(--ng-gradient);
+  transition: width 200ms;
+  z-index: 5;
+}
+
+.hint {
+  position: absolute;
+  right: 1.2rem;
+  bottom: 0.6rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+  opacity: 0.45;
+  z-index: 5;
+}
