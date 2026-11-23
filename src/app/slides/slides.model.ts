@@ -37,7 +37,7 @@ export type Slide = Base &
     /** Question à la salle, devant la mascotte en 3D qui réfléchit. */
     | { kind: 'ask'; text: string; caption?: string }
     | { kind: 'code'; title: string; file: string; code: string; caption?: string }
-    | { kind: 'scene'; title: string; scene: SceneName; hint: string }
+    | { kind: 'scene'; title: string; scene: SceneName; hint?: string }
   );
 
 /** Forme du fichier JSON: le code est stocké ligne par ligne pour rester lisible. */

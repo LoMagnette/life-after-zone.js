@@ -176,7 +176,9 @@ function pseudo(i: number, k: number): number {
               }
               <section class="slide scene">
                 <h2>{{ s.title }}</h2>
-                <p class="caption">{{ s.hint }}</p>
+                @if (s.hint) {
+                  <p class="caption">{{ s.hint }}</p>
+                }
               </section>
             }
           }

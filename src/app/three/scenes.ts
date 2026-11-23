@@ -496,6 +496,7 @@ export function mascotScene({ THREE, scene, camera, entrance, onCue }: SceneCont
   // Réaction à l'arbre zone.js / signaux.
   const react = { mood: 'zone' as Mode, k: 1, pulse: 0, pulsed: false, at: -Infinity };
   const sweat = reacting ? sweatDrops(THREE, pivot) : undefined;
+  let reactProps: ReactProps | undefined;
   // Sortie de la slide « marteau »: il lâche le marteau, sort un microscope, on plonge dedans.
   let probe: ProbeState | undefined;
   let lastDepth = 0;
@@ -638,6 +639,15 @@ export function mascotScene({ THREE, scene, camera, entrance, onCue }: SceneCont
     mascotMesh = mesh;
     shoulderB = { x: 57 - center.x, y: 62 - box.min.y };
     gripB = { x: 78 - center.x, y: 45 - box.min.y };
+    if (reacting) {
+      // Blancs des yeux (terreur), lunettes de soleil et cocktail (détente), en unités du modèle.
+      reactProps = buildReactProps(THREE, mesh, material, {
+        eyes: [uniforms.uFC.value[2], uniforms.uFC.value[3]],
+        z: -center.z,
+        shoulder: shoulderB,
+        grip: gripB,
+      });
+    }
     if (mechanic) {
       // Marteau dans la main baissée: il tourne autour de l'épaule du même angle que le bras.
       workshop = buildWorkshop(THREE, scene, mesh, shoulderB, gripB);
@@ -755,8 +765,8 @@ export function mascotScene({ THREE, scene, camera, entrance, onCue }: SceneCont
           react.pulsed = false;
           react.at = time;
         }
-        reactPose(time, delta, react, { pivot, body, uniforms, face, baseY, blink, repaint: () => undefined });
-        sweat?.update(time - react.at, react.k);
+        reactPose(time, delta, react, { pivot, body, uniforms, face, baseY, blink, repaint: () => undefined }, reactProps);
+        sweat?.update(time - react.at, react.k, time);
         return;
       }
       if (mechanic && probe && workshop) {
@@ -2010,105 +2020,229 @@ function microscopeExit(
 }
 
 // ---------------------------------------------------------------- mascot: elle regarde le compteur
-/** zone.js: yeux écarquillés braqués sur le compteur (à droite), sourcils en détresse, bouche en « o ». */
-const SHOCKED: Expression = [
-  [0.8, 2.9, 1, 1, -0.2],
-  [0.8, 2.9, 1, 1, 0.2],
-  [1.8, 0.8, 1.15, 1.3, 0],
-  [1.8, 0.8, 1.15, 1.3, 0],
-  [0.4, -0.7, 0.55, 1.05, 0],
+/**
+ * zone.js, terrifiée: sourcils très hauts, coins intérieurs relevés (la peur, pas la colère),
+ * de grands blancs d'yeux avec de petites pupilles, bouche grande ouverte qui crie.
+ */
+const TERRIFIED: Expression = [
+  [0.6, 3.6, 1, 1, 0.38],
+  [0.6, 3.6, 1, 1, -0.38],
+  ID, // les yeux d'origine sont cachés sous les blancs; les pupilles sont des objets à part
+  ID,
+  [0.4, -1.6, 0.8, 1.6, 0],
 ];
-/** Signaux: elle regarde le compteur, yeux mi-clos heureux, grand sourire. */
-const RELAXED: Expression = [
-  [0.5, 0.8, 1, 1, 0.05],
-  [0.5, 0.8, 1, 1, -0.05],
-  [1.4, -0.1, 1, 0.45, 0],
-  [1.4, -0.1, 1, 0.45, 0],
-  [0.4, 0, 1.12, 1, 0],
+/** Signaux, détendue (derrière ses lunettes de soleil): sourcils posés, grand sourire en coin. */
+const CHILL: Expression = [
+  [0.4, 1.2, 1, 1, -0.06],
+  [0.4, 1.2, 1, 1, 0.06],
+  [1, -0.3, 1, 0.45, 0],
+  [1, -0.3, 1, 0.45, 0],
+  [0.8, 0.4, 1.25, 1, 0.06],
 ];
+
+interface ReactProps {
+  /** Blancs des yeux (visibles quand elle est terrifiée) et leurs pupilles. */
+  sclera: T.Group;
+  pupils: T.Mesh[];
+  /** Lunettes de soleil et cocktail (visibles quand elle est détendue). */
+  shades: T.Group;
+  /** Bras baissé « rigide » (même angle que dans le shader) et le verre, gardé droit. */
+  arm: T.Group;
+  drink: T.Group;
+  /** Matériau de la mascotte: on la fait pâlir de peur. */
+  material: T.MeshStandardMaterial;
+}
+
+function buildReactProps(
+  THREE: ThreeModule,
+  mesh: T.Mesh,
+  material: T.MeshStandardMaterial,
+  at: { eyes: T.Vector2[]; z: number; shoulder: { x: number; y: number }; grip: { x: number; y: number } },
+): ReactProps {
+  // Blancs des yeux: ellipsoïdes aplatis, inclinés comme le visage bombé (ajusté sur le modèle:
+  // jamais sous la surface du visage; la pupille noire dépasse juste au centre).
+  // Assez épais pour couvrir entièrement l'œil d'origine (sommet à z≈50.7, devant du blanc à 50.9).
+  const sclera = new THREE.Group();
+  const white = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.25 });
+  const black = new THREE.MeshStandardMaterial({ color: 0x0c0a10, roughness: 0.2 });
+  const pupils: T.Mesh[] = [];
+  at.eyes.forEach((eye, i) => {
+    const side = i === 0 ? -1 : 1; // œil gauche puis droit
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20), white);
+    ball.scale.set(6.5, 8.5, 1.7);
+    ball.position.set(eye.x, eye.y, 49.2 + at.z);
+    ball.rotation.y = side * 0.5;
+    // Pupille: petite sphère posée sur la surface du blanc (repère de la sphère unité, voir reactPose).
+    const pupil = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), black);
+    pupil.scale.set(1.35 / 6.5, 1.35 / 8.5, 0.5);
+    ball.add(pupil);
+    pupils.push(pupil);
+    sclera.add(ball);
+  });
+  mesh.add(sclera);
+
+  // Lunettes de soleil: verres sombres, monture rose, posées comme les lunettes du papy.
+  const shades = new THREE.Group();
+  const frame = new THREE.MeshStandardMaterial({ color: 0xe90464, roughness: 0.35 });
+  const lensMat = new THREE.MeshStandardMaterial({ color: 0x15121c, roughness: 0.08, metalness: 0.6 });
+  at.eyes.forEach((eye, i) => {
+    const side = i === 0 ? -1 : 1;
+    const lens = new THREE.Group();
+    lens.position.set(eye.x, eye.y + 0.2, 52.6 + at.z);
+    lens.rotation.y = side * 0.58;
+    lens.add(new THREE.Mesh(new THREE.TorusGeometry(8.2, 1.1, 12, 40), frame));
+    const glass = new THREE.Mesh(new THREE.CircleGeometry(8, 36), lensMat);
+    glass.scale.set(1.08, 0.85, 1);
+    lens.children[0].scale.set(1.08, 0.85, 1);
+    lens.add(glass);
+    shades.add(lens);
+  });
+  const bridge = new THREE.Mesh(new THREE.TorusGeometry(4.6, 0.9, 10, 20, Math.PI), frame);
+  bridge.position.set((at.eyes[0].x + at.eyes[1].x) / 2, 64.5, 56.4 + at.z); // milieu du visage
+  shades.add(bridge);
+  mesh.add(shades);
+
+  // Le cocktail, dans la main baissée: bras rigide autour de l'épaule (même angle que le shader).
+  const arm = new THREE.Group();
+  arm.position.set(at.shoulder.x, at.shoulder.y, 0);
+  mesh.add(arm);
+  const drink = new THREE.Group(); // tenu par le pied; on le garde droit quel que soit l'angle du bras
+  drink.position.set(at.grip.x - at.shoulder.x, at.grip.y - at.shoulder.y, 4);
+  arm.add(drink);
+  const glassMat = new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, roughness: 0.05, side: THREE.DoubleSide, depthWrite: false });
+  const juice = new THREE.MeshStandardMaterial({ color: 0xff5fa2, emissive: 0xe90464, emissiveIntensity: 0.25, roughness: 0.3 });
+  const part = (geo: T.BufferGeometry, mat: T.Material, x: number, y: number, rz = 0) => {
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(x, y - 4, 0); // le pied (y≈4) est dans la main
+    m.rotation.z = rz;
+    drink.add(m);
+    return m;
+  };
+  part(new THREE.CylinderGeometry(5, 5, 0.8, 24), glassMat, 0, 0.4); // socle
+  part(new THREE.CylinderGeometry(0.6, 0.6, 9, 12), glassMat, 0, 5); // pied
+  part(new THREE.CylinderGeometry(9.5, 0.8, 9, 28, 1, true), glassMat, 0, 14); // coupe
+  part(new THREE.CylinderGeometry(8.4, 1, 7.2, 28), juice, 0, 13.2); // boisson
+  const slice = part(new THREE.CylinderGeometry(3.4, 3.4, 0.7, 20), new THREE.MeshStandardMaterial({ color: 0xffa53b, roughness: 0.5 }), 8.6, 18.2);
+  slice.rotation.x = Math.PI / 2;
+  part(new THREE.CylinderGeometry(0.45, 0.45, 17, 8), frame, -3.4, 21, 0.35); // paille
+  part(new THREE.CylinderGeometry(0.25, 0.25, 10, 6), new THREE.MeshStandardMaterial({ color: 0xf2e2f8 }), 2.6, 21.5, -0.3); // pique
+  part(new THREE.ConeGeometry(6, 3.2, 12), new THREE.MeshStandardMaterial({ color: 0x8514f5, roughness: 0.5 }), 4.2, 26.6, -0.3); // ombrelle
+
+  return { sclera, pupils, shades, arm, drink, material };
+}
 
 /**
  * Elle est tournée vers le compteur (à sa droite).
- * zone.js: elle a peur du chiffre. Elle recule, bras levés pour se protéger, tremble d'autant plus
- * que le compteur grimpe, et à chaque saut du compteur elle sursaute en arrière (gouttes de sueur).
- * Signaux: main derrière la tête, penchée en arrière, elle regarde le compteur et hoche la tête.
+ * zone.js: terrifiée. Blancs des yeux et pupilles qui tremblent, bouche qui crie, elle pâlit, se
+ * recroqueville, bras levés pour se protéger, genoux qui s'entrechoquent; à chaque saut du compteur
+ * elle bondit en arrière (gouttes de sueur). Plus le compteur grimpe, plus elle tremble.
+ * Signaux: lunettes de soleil, main derrière la tête, cocktail à la main qu'elle lève de temps en
+ * temps (« santé! »), penchée en arrière, elle se balance doucement.
  */
 function reactPose(
   time: number,
   delta: number,
   state: { mood: Mode; k: number; at: number; pulse: number },
   rig: ExitRig,
+  props: ReactProps | undefined,
 ): void {
   const { pivot, body, uniforms, face, baseY, blink } = rig;
-  // k: 1 = effrayée, 0 = détendue, avec une transition douce.
+  // k: 1 = terrifiée, 0 = détendue, avec une transition douce.
   const target = state.mood === 'zone' ? 1 : 0;
   state.k += (target - state.k) * Math.min(delta * 4, 1);
   const k = state.k;
   const lerp = (a: number, b: number) => a + (b - a) * k;
   const since = time - state.at;
   const jolt = since >= 0 ? Math.exp(-since * 4.5) : 0;
-  const shockJolt = jolt * k;
-  const nod = jolt * (1 - k);
-  // Plus le compteur est haut, plus elle tremble (en zone.js il prend +9 à chaque fois).
-  const fear = k * Math.min(1, 0.45 + state.pulse / 120);
+  const scare = jolt * k;
+  const fear = k * Math.min(1, 0.55 + state.pulse / 120);
+  const shiver = fear * (1 - scare * 0.4);
 
-  // Sursaut: elle saute en arrière (loin du compteur), retombe et s'écrase un peu.
-  const hop = since >= 0 && since < 0.45 ? Math.sin((since / 0.45) * Math.PI) * 0.5 * k : 0;
-  const back = shockJolt * 0.45;
-  const land = since > 0.4 && since < 0.8 ? 0.06 * k * Math.exp(-(since - 0.4) * 9) * Math.cos((since - 0.4) * 30) : 0;
-  const shiver = fear * (1 - shockJolt * 0.5);
-  pivot.position.x = -0.35 * k - back + Math.sin(time * 47) * 0.025 * shiver;
-  pivot.position.y = baseY + hop + (1 - k) * Math.sin(time * 1.2) * 0.03;
+  // Bond en arrière (loin du compteur) à chaque saut du compteur, puis atterrissage écrasé.
+  const hop = since >= 0 && since < 0.45 ? Math.sin((since / 0.45) * Math.PI) * 0.6 * k : 0;
+  const land = since > 0.4 && since < 0.8 ? 0.07 * k * Math.exp(-(since - 0.4) * 9) * Math.cos((since - 0.4) * 30) : 0;
+  pivot.position.x = -0.4 * k - scare * 0.55 + Math.sin(time * 53) * 0.035 * shiver;
+  pivot.position.y = baseY + hop + (1 - k) * Math.sin(time * 1.1) * 0.03;
+  // « Santé! » toutes les 5 s quand elle est détendue.
+  const cheersT = (time % 5) / 5;
+  const cheers = (1 - k) * (cheersT > 0.75 ? Math.sin(((cheersT - 0.75) / 0.25) * Math.PI) : 0);
   pivot.rotation.set(
     0,
-    lerp(0.45, 0.55), // tournée vers le compteur
-    lerp(Math.sin(time * 0.6) * 0.05, 0.1 + shockJolt * 0.14 + Math.sin(time * 39) * 0.025 * shiver), // recule
+    lerp(0.35, 0.55),
+    lerp(Math.sin(time * 0.5) * 0.06, 0.13 + scare * 0.16 + Math.sin(time * 41) * 0.03 * shiver),
   );
-  body.rotation.x = lerp(-0.07 + Math.sin(since * 9) * 0.06 * nod, -0.06 - shockJolt * 0.08);
-  body.scale.set(1 + land * 0.5, 1 - land + (1 - k) * Math.sin(time * 1.2) * 0.008, 1 + land * 0.5);
+  body.rotation.x = lerp(-0.14 + cheers * 0.05, -0.08 - scare * 0.1);
+  const cower = 0.05 * fear;
+  body.scale.set(1 + land * 0.5 + cower * 0.4, 1 - land - cower + (1 - k) * Math.sin(time * 1.1) * 0.008, 1 + land * 0.5);
 
-  // Bras: main derrière la tête (détendue) ou bras levés pour se protéger, encore plus haut au sursaut.
-  uniforms.uArmA.value = lerp(-0.5, 0.3 + 0.3 * shockJolt);
-  uniforms.uArmB.value = lerp(0.1 + Math.sin(time * 0.8) * 0.03, 1.05 + 0.35 * shockJolt);
-  uniforms.uLegs.value.set(0, 0);
+  // Bras: main derrière la tête + cocktail levé (détendue) / bras devant pour se protéger (terrifiée).
+  uniforms.uArmA.value = lerp(-0.5, 0.45 + 0.3 * scare + Math.sin(time * 37) * 0.04 * shiver);
+  uniforms.uArmB.value = lerp(0.55 + cheers * 0.5 + Math.sin(time * 0.8) * 0.03, 1.25 + 0.3 * scare + Math.sin(time * 43) * 0.04 * shiver);
+  // Genoux qui s'entrechoquent.
+  const knock = Math.sin(time * 28) * 0.16 * fear;
+  uniforms.uLegs.value.set(Math.max(0, knock), Math.max(0, -knock));
 
-  let expr = lerpExpression(RELAXED, SHOCKED, k);
-  expr = lerpExpression(expr, BONK, shockJolt * 0.7);
-  face.set(expr, blink * (1 - k));
+  // Visage: bouche qui crie encore plus fort au sursaut. Pupilles: voir plus bas.
+  const terrified = TERRIFIED.map((f, i) =>
+    i === 4 ? [f[0], f[1], f[2] + scare * 0.15, f[3] + scare * 0.35, f[4]] : f,
+  ) as unknown as Expression;
+  face.set(lerpExpression(CHILL, terrified, k), blink * (1 - k));
+
+  if (props) {
+    const pop = (x: number) => Math.max(x * x * (3 - 2 * x), 0.001);
+    props.sclera.scale.setScalar(pop(Math.min(Math.max((k - 0.25) / 0.6, 0), 1)));
+    // Pupilles braquées sur le compteur (à droite, un peu en haut) et qui tremblent de peur.
+    // Coordonnées sur la sphère unité du blanc: (u, v) puis on se pose sur la surface.
+    const u = 0.3 + (Math.sin(time * 61) + Math.sin(time * 37)) * 0.05 * fear;
+    const v = 0.1 + Math.sin(time * 53) * 0.06 * fear;
+    for (const pupil of props.pupils) pupil.position.set(u, v, Math.sqrt(Math.max(1 - u * u - v * v, 0)));
+    const chill = pop(Math.min(Math.max((0.75 - k) / 0.6, 0), 1));
+    props.shades.scale.setScalar(chill);
+    props.drink.scale.setScalar(chill);
+    props.arm.rotation.z = uniforms.uArmB.value;
+    props.drink.rotation.z = -uniforms.uArmB.value; // le verre reste droit
+    // Pâle de peur: un peu bleuie.
+    props.material.color.setRGB(1 - 0.2 * fear, 1 - 0.13 * fear, 1);
+  }
 }
 
-/** Trois gouttes de sueur qui jaillissent de la tête à chaque sursaut (zone.js seulement). */
-function sweatDrops(THREE: ThreeModule, pivot: T.Group): { update(since: number, fear: number): void } {
+/** Gouttes de sueur: une qui coule en continu quand elle a peur, trois qui jaillissent à chaque sursaut. */
+function sweatDrops(THREE: ThreeModule, pivot: T.Group): { update(since: number, fear: number, time: number): void } {
   const mat = new THREE.MeshStandardMaterial({
     color: 0xa8dcff,
     emissive: 0x3b82c4,
     emissiveIntensity: 0.35,
     roughness: 0.15,
-    transparent: true,
-    opacity: 0.9,
   });
   const geo = new THREE.SphereGeometry(0.13, 14, 10);
-  const drops = [
+  const make = () => {
+    const m = new THREE.Mesh(geo, mat);
+    m.visible = false;
+    pivot.add(m);
+    return m;
+  };
+  const burst = [
     { x: -1.9, y: 4.9, vx: -1.6, vy: 2.2 },
     { x: 1.7, y: 5.1, vx: 1.4, vy: 2.6 },
     { x: -1.2, y: 5.5, vx: -0.7, vy: 3.0 },
-  ].map((d) => {
-    const m = new THREE.Mesh(geo, mat);
-    m.scale.set(1, 1.45, 1);
-    m.visible = false;
-    pivot.add(m);
-    return { m, ...d };
-  });
+  ].map((d) => ({ m: make(), ...d }));
+  const drips = [make(), make()];
+  const stretch = new THREE.Vector3(1, 1.45, 1);
   return {
-    update(since, fear) {
+    update(since, fear, time) {
       const on = since >= 0 && since < 0.75 && fear > 0.5;
-      for (const d of drops) {
+      for (const d of burst) {
         d.m.visible = on;
         if (!on) continue;
         d.m.position.set(d.x + d.vx * since, d.y + d.vy * since - 4.5 * since * since, 1.6);
-        d.m.rotation.z = Math.atan2(-(d.vy - 9 * since), d.vx) + Math.PI / 2;
-        d.m.scale.setScalar(1 - since / 0.75).multiply(new THREE.Vector3(1, 1.45, 1));
+        d.m.scale.setScalar(1 - since / 0.75).multiply(stretch);
       }
+      drips.forEach((m, i) => {
+        const phase = (time * 0.7 + i * 0.5) % 1;
+        m.visible = fear > 0.5;
+        m.position.set(i ? -2.2 : 2.0, 4.4 - phase * 1.6, 1.4);
+        m.scale.setScalar(0.8 * Math.sin(Math.PI * phase)).multiply(stretch);
+      });
     },
   };
 }

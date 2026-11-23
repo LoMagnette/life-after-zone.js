@@ -74,7 +74,6 @@
     "kind": "scene",
     "title": "Zone.js vs Signal",
     "scene": "tree",
-    "hint": "zone.js ou signaux ?",
     "notes": "Laisser tourner 20 secondes en mode zone, puis basculer. Dans la vraie vie, OnPush limitait déjà la casse, mais il fallait le demander. Ici le compteur compte les composants re-rendus."
   },
   {
