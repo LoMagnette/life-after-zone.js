@@ -161,8 +161,13 @@ function pseudo(i: number, k: number): number {
               </section>
             }
             @case ('code') {
-              <section class="slide">
-                <h2>{{ s.title }}</h2>
+              @if (s.stage) {
+                <app-three-scene class="bg" scene="stage" [stage]="s.stage" [beat]="beat()" aria-hidden="true" />
+              }
+              <section class="slide" [class.code-side]="!!s.stage">
+                @if (s.title) {
+                  <h2>{{ s.title }}</h2>
+                }
                 <span class="file">{{ s.file }}</span>
                 <pre class="code">{{ s.code }}</pre>
                 @if (s.caption) {
@@ -276,6 +281,7 @@ export class SlideShell {
     if (s.kind === 'memory' || s.kind === 'workshop') return s.alt;
     if (s.kind === 'stage') return s.title ?? s.alt;
     if (s.kind === 'scene') return s.title ?? s.alt ?? s.scene;
+    if (s.kind === 'code') return s.title ?? s.file;
     return 'title' in s ? s.title : s.text;
   }
 
@@ -328,7 +334,8 @@ export class SlideShell {
   /** Slide précédente; sur l'arbre en mode signaux, on revient d'abord à zone.js. */
   protected previous(): void {
     if (this.isTreeSlide() && this.treeMode() === 'signal') return this.treeMode.set('zone');
-    if (this.slide()?.kind === 'stage' && this.beat() > 0) return this.beat.update((b) => b - 1);
+    const kind = this.slide()?.kind;
+    if ((kind === 'stage' || kind === 'code') && this.beat() > 0) return this.beat.update((b) => b - 1);
     this.go(this.index());
   }
 
@@ -336,7 +343,7 @@ export class SlideShell {
   protected next(): void {
     if (this.isTreeSlide() && this.treeMode() === 'zone') return this.treeMode.set('signal');
     const s = this.slide();
-    if (s?.kind === 'stage' && this.beat() < (s.beats ?? 0)) return this.beat.update((b) => b + 1);
+    if ((s?.kind === 'stage' || s?.kind === 'code') && this.beat() < (s.beats ?? 0)) return this.beat.update((b) => b + 1);
     const target = this.index() + 2;
     const kind = this.slide()?.kind;
     if ((kind !== 'memory' && kind !== 'ask' && kind !== 'workshop') || this.exiting) return this.go(target);

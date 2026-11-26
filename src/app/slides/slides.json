@@ -171,7 +171,6 @@
   {
     "id": "resource-code",
     "kind": "code",
-    "title": "Lire, de façon réactive",
     "file": "kennel.ts",
     "code": [
       "dogs = httpResource<Dog[]>(",
@@ -181,9 +180,10 @@
       "@if (dogs.isLoading()) { … }",
       "@for (d of dogs.value(); track d.id) { … }"
     ],
-    "caption": "Pas de subscribe.",
-    "notes": "Quand category change, la requête précédente est annulée et une nouvelle part. Mentionner status(), error(), reload(). Caveat: resource est fait pour la LECTURE. [D → démo 3] On repart de l'étape 2 et on remplace la liste en dur par un chargement. Starter: subscribe + champs de classe, 'Chargement…' à vie, sauf si on aboie ou tape dans le filtre (le fameux 'ça marche des fois'). Live: httpResource + computed. Cheat sheet: step3.md.",
-    "demo": 3
+    "demo": 3,
+    "stage": "fetch",
+    "beats": 1,
+    "notes": "À l'écran avant: Lire, de façon réactive — Pas de subscribe. (à droite, le tuyau httpResource livre des colis; étape 1: coat passe à « fauve », la requête en cours est annulée). Quand category change, la requête précédente est annulée et une nouvelle part. Mentionner status(), error(), reload(). Caveat: resource est fait pour la LECTURE. [D → démo 3] On repart de l'étape 2 et on remplace la liste en dur par un chargement. Starter: subscribe + champs de classe, 'Chargement…' à vie, sauf si on aboie ou tape dans le filtre (le fameux 'ça marche des fois'). Live: httpResource + computed. Cheat sheet: step3.md."
   },
   {
     "id": "s5",
@@ -197,7 +197,6 @@
   {
     "id": "forms-code",
     "kind": "code",
-    "title": "Le modèle est un signal",
     "file": "dog-form.ts",
     "code": [
       "model = signal({ name: '', weight: 35 });",
@@ -209,9 +208,10 @@
       "",
       "<input [formField]=\"dogForm.name\" />"
     ],
-    "caption": "Pas de schematic depuis Reactive Forms.",
-    "notes": "Montrer que le model reste la source de vérité: pas de valueChanges, pas de patchValue. Pour les gros formulaires existants, ne pas tout migrer, commencer par les nouveaux. [D → démo 4] On repart de l'étape 3 et on ajoute le formulaire d'inscription, câblé à la main. Live: form() + validateurs + [formField]. Inscrire 'Abc' ajoute une carte sans redessiner les autres. C'est l'app complète. Cheat sheet: step4.md.",
-    "demo": 4
+    "demo": 4,
+    "stage": "form",
+    "beats": 1,
+    "notes": "À l'écran avant: Le modèle est un signal — Pas de schematic depuis Reactive Forms. (à droite, le chien sur la balance: 12 kg refusé, étape 1: 35 kg validé). Montrer que le model reste la source de vérité: pas de valueChanges, pas de patchValue. Pour les gros formulaires existants, ne pas tout migrer, commencer par les nouveaux. [D → démo 4] On repart de l'étape 3 et on ajoute le formulaire d'inscription, câblé à la main. Live: form() + validateurs + [formField]. Inscrire 'Abc' ajoute une carte sans redessiner les autres. C'est l'app complète. Cheat sheet: step4.md."
   },
   {
     "id": "s6",
@@ -224,19 +224,15 @@
   },
   {
     "id": "migration-steps",
-    "kind": "bullets",
-    "title": "Trois réflexes",
-    "items": [
-      "Une version à la fois",
-      "OnPush, puis signaux",
-      "Hybride, puis sans zone.js"
-    ],
-    "notes": "Si on a compris les démos, la migration n'a rien de mystérieux. Un composant qui ne se met plus à jour, c'est la démo 1. Un composant qui se redessine trop, c'est la démo 2. Un subscribe qui écrit dans un champ, c'est la démo 3. Ne pas faire 17 → 22 en une fois. Les tests aident: whenStable() à la place de tick() et fakeAsync, et ils cassent avant la prod sur ce qui comptait sur zone.js. Ayez des tests, s'il vous plaît."
+    "kind": "stage",
+    "stage": "stairs",
+    "beats": 3,
+    "alt": "Trois réflexes",
+    "notes": "À l'écran avant: Trois réflexes: Une version à la fois · OnPush, puis signaux · Hybride, puis sans zone.js (étape 1: l'escalier 17→22 marche par marche, 2: badges OnPush puis signal(), 3: la caisse zone.js dévale l'escalier). Si on a compris les démos, la migration n'a rien de mystérieux. Un composant qui ne se met plus à jour, c'est la démo 1. Un composant qui se redessine trop, c'est la démo 2. Un subscribe qui écrit dans un champ, c'est la démo 3. Ne pas faire 17 → 22 en une fois. Les tests aident: whenStable() à la place de tick() et fakeAsync, et ils cassent avant la prod sur ce qui comptait sur zone.js. Ayez des tests, s'il vous plaît."
   },
   {
     "id": "hybrid-code",
     "kind": "code",
-    "title": "Le mode hybride",
     "file": "app.config.ts",
     "code": [
       "provideZonelessChangeDetection()",
@@ -244,8 +240,9 @@
       "// zone.js est encore là,",
       "// mais ne pilote plus rien"
     ],
-    "caption": "Les écrans qui figent disent quoi migrer.",
-    "notes": "Vérifier le nom exact de la fonction dans la version cible avant la démo. Astuce: lancer l'app en dev, parcourir les écrans, noter ceux qui ne se mettent plus à jour. Pour les tests: await fixture.whenStable() à la place de fixture.detectChanges(); tick()."
+    "stage": "hybrid",
+    "beats": 1,
+    "notes": "À l'écran avant: Le mode hybride — Les écrans qui figent disent quoi migrer. (à droite, l'écran gelé; étape 1: coup de marteau, il revit). Vérifier le nom exact de la fonction dans la version cible avant la démo. Astuce: lancer l'app en dev, parcourir les écrans, noter ceux qui ne se mettent plus à jour. Pour les tests: await fixture.whenStable() à la place de fixture.detectChanges(); tick()."
   },
   {
     "id": "s7",

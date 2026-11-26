@@ -378,6 +378,13 @@ li {
   z-index: 2;
 }
 
+// Code + mascotte: le code tient dans la moitié gauche, la mascotte joue à droite.
+.code-side {
+  max-width: 54cqw;
+  padding-right: 0;
+  pre.code { font-size: 1.7cqw; }
+}
+
 pre.code {
   margin: 0;
   background: #0b0a10;

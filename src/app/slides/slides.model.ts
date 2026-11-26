@@ -41,7 +41,8 @@ export type Slide = Base &
     | { kind: 'stage'; stage: string; alt: string; beats?: number; number?: number; title?: string }
     /** Question à la salle, devant la mascotte en 3D qui réfléchit. */
     | { kind: 'ask'; text: string; caption?: string }
-    | { kind: 'code'; title: string; file: string; code: string; caption?: string }
+    /** Code; avec `stage`, une mascotte joue l'idée à droite (étapes: `beats`), le code reste à gauche. */
+    | { kind: 'code'; title?: string; file: string; code: string; caption?: string; stage?: string; beats?: number }
     | { kind: 'scene'; title?: string; alt?: string; scene: SceneName; hint?: string }
   );
 

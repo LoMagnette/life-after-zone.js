@@ -41,6 +41,10 @@ export const STAGES: Record<string, () => StageScript> = {
   watchdog,
   'one-line': oneLine,
   traps,
+  fetch: fetchStage,
+  form: formStage,
+  stairs,
+  hybrid,
 };
 
 type ThreeModule = typeof import('three');
@@ -1516,6 +1520,460 @@ function traps(): StageScript {
         expr = t < 1.4 ? gaze(FOCUSED, -1.6, 0) : t < 2.2 ? lerpExpression(BONK, IDEA, ease((t - 1.4) / 0.8)) : gaze(IDEA, -1.4, -0.6);
       }
       if (beat !== 1) marks.update(-1, 1);
+      look(rig, expr);
+    },
+  };
+}
+
+// ---------------------------------------------------------------- 18 · resource / httpResource (à côté du code)
+/**
+ * Un tuyau « httpResource » qui livre des colis de chiens dans le panier de la mascotte.
+ * 0. Chargement (roue qui tourne, elle tape du pied), puis les colis tombent dans le panier.
+ * 1. Le signal `coat` passe de « noir » à « fauve »: le colis en route disparaît (requête annulée),
+ *    les nouveaux arrivent dans la nouvelle couleur.
+ */
+function fetchStage(): StageScript {
+  let held: ReturnType<typeof hand>;
+  let basket: T.Group;
+  let packages: { m: T.Mesh; mat: T.MeshStandardMaterial }[];
+  let spinner: T.Mesh;
+  let dial: Sign;
+  let poof: T.Mesh;
+  let mouth = { x: 0, y: 0, z: 0 };
+  let catchY = 0;
+  let dialShown = '';
+  const ARM = 1.15;
+  const LOOP = 4.6;
+  const COATS: Record<string, number> = { noir: 0x3a3835, fauve: 0xc98a4b };
+  return {
+    setup(rig) {
+      const { THREE, scene } = rig;
+      rig.camera.position.set(0, 0.3, 11);
+      // Le panier dans la main baissée, levée.
+      held = hand(rig, 'B');
+      basket = new THREE.Group();
+      const wicker = new THREE.MeshStandardMaterial({ color: 0xb07a3c, roughness: 0.9, side: THREE.DoubleSide });
+      const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.45, 0.5, 24, 1, true), wicker);
+      bowl.position.y = 0.55;
+      const bottom = new THREE.Mesh(new THREE.CircleGeometry(0.45, 24), wicker);
+      bottom.rotation.x = -Math.PI / 2;
+      bottom.position.y = 0.31;
+      basket.add(bowl, bottom);
+      held.holder.add(basket);
+      // Pose de référence: où est le panier quand le bras est levé? Le tuyau est juste au-dessus.
+      stand(rig, 3.4, -0.1);
+      rig.uniforms.uArmB.value = ARM;
+      held.sync();
+      scene.updateMatrixWorld(true);
+      const at = basket.getWorldPosition(new THREE.Vector3());
+      catchY = at.y + 0.45;
+      mouth = { x: at.x, y: at.y + 2.4, z: at.z };
+      const pipeMat = new THREE.MeshStandardMaterial({ color: 0x6f8cff, metalness: 0.4, roughness: 0.35 });
+      const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 4, 24), pipeMat);
+      pipe.position.set(mouth.x, mouth.y + 2, mouth.z - 0.2);
+      const lip = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.08, 10, 28), pipeMat);
+      lip.rotation.x = Math.PI / 2;
+      lip.position.set(mouth.x, mouth.y, mouth.z - 0.2);
+      scene.add(pipe, lip);
+      const label = pill(THREE, 'httpResource', '#6f8cff', 2.8, 0.6);
+      label.position.set(mouth.x - 2, mouth.y + 1.1, mouth.z + 0.3);
+      scene.add(label);
+      // Le signal `coat`: une petite molette verte avec sa valeur.
+      dial = pill(THREE, 'coat: noir', '#4be3a0', 2.6, 0.6);
+      dial.position.set(mouth.x - 2, mouth.y + 1.9, mouth.z + 0.3);
+      scene.add(dial);
+      // La roue de chargement (isLoading).
+      spinner = new THREE.Mesh(
+        new THREE.TorusGeometry(0.35, 0.06, 8, 32, Math.PI * 1.4),
+        new THREE.MeshStandardMaterial({ color: 0x4be3a0, emissive: 0x1f7a52, emissiveIntensity: 0.6 }),
+      );
+      spinner.position.set(mouth.x, mouth.y - 0.9, mouth.z + 0.6);
+      scene.add(spinner);
+      // Trois colis avec une patte imprimée.
+      const paw = (ctx: CanvasRenderingContext2D, W: number, H: number) => {
+        ctx.fillStyle = 'rgba(255,255,255,0.85)';
+        ctx.beginPath();
+        ctx.ellipse(W / 2, H * 0.62, W * 0.2, H * 0.16, 0, 0, Math.PI * 2);
+        ctx.fill();
+        for (const [dx, dy] of [[-0.22, -0.02], [-0.08, -0.14], [0.08, -0.14], [0.22, -0.02]]) {
+          ctx.beginPath();
+          ctx.ellipse(W * (0.5 + dx), H * (0.38 + dy), W * 0.07, H * 0.08, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      };
+      packages = [0, 1, 2].map(() => {
+        const mat = new THREE.MeshStandardMaterial({ color: COATS['noir'], roughness: 0.6 });
+        const m = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.38, 0.45), mat);
+        const print = sign(THREE, { w: 0.4, h: 0.32, draw: paw });
+        print.position.z = 0.23;
+        m.add(print);
+        m.visible = false;
+        scene.add(m);
+        return { m, mat };
+      });
+      poof = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.38, 0.45), new THREE.MeshStandardMaterial({ color: COATS['noir'] }));
+      poof.visible = false;
+      scene.add(poof);
+      floorShadow(THREE, scene, 3.4).scale.set(0.9, 1, 1);
+    },
+    update(rig, time, _dt, beat, t) {
+      stand(rig, 3.4, -0.1);
+      rig.uniforms.uArmB.value = ARM + Math.sin(time * 1.3) * 0.02;
+      const coat = beat >= 1 ? 'fauve' : 'noir';
+      const label = `coat: ${coat}`;
+      if (label !== dialShown) {
+        dialShown = label;
+        dial.redraw((ctx, W, H) => {
+          roundRect(ctx, 6, 6, W - 12, H - 12, (H - 12) / 2);
+          ctx.fillStyle = '#17151f';
+          ctx.fill();
+          ctx.lineWidth = 10;
+          ctx.strokeStyle = '#4be3a0';
+          ctx.stroke();
+          ctx.fillStyle = '#4be3a0';
+          fitFont(ctx, label, 600, Math.round(H * 0.46), MONO, W - H);
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(label, W / 2, H / 2 + 2);
+        });
+      }
+      // Changement de signal: la molette tressaute, le colis en route part en fumée.
+      const switching = beat >= 1 && t < 0.9;
+      dial.scale.setScalar(switching ? 1 + 0.15 * Math.sin(Math.PI * clamp01(t / 0.4)) : 1);
+      poof.visible = switching;
+      if (switching) {
+        const k = clamp01(t / 0.6);
+        poof.position.set(mouth.x, lerp(mouth.y, catchY + 0.8, 0.3), mouth.z + 0.3);
+        poof.rotation.set(k * 4, k * 6, 0);
+        poof.scale.setScalar(size(1 - k));
+      }
+      // Boucle de livraison: chargement, puis trois colis qui tombent dans le panier.
+      const lt = beat >= 1 ? Math.max(t - 0.9, 0) % LOOP : t % LOOP;
+      const loading = lt < 1.3 && !switching;
+      spinner.visible = loading;
+      spinner.rotation.z = -time * 6;
+      let expr: Expression = gaze(FOCUSED, 0.6, 1.2);
+      if (loading) {
+        rig.uniforms.uLegs.value.set(0, Math.max(0, Math.sin(time * 9)) * 0.22); // elle tape du pied
+        expr = gaze(CURIOUS, 0.6, 1.4);
+      }
+      packages.forEach((p, i) => {
+        p.mat.color.setHex(COATS[coat]);
+        const start = 1.3 + i * 0.45;
+        const k = (lt - start) / 0.55;
+        p.m.visible = !switching && k >= 0 && lt < LOOP - 0.3;
+        if (!p.m.visible) return;
+        const land = catchY + i * 0.18;
+        p.m.position.set(mouth.x + (i - 1) * 0.12, k < 1 ? lerp(mouth.y, land, k * k) : land, mouth.z + 0.15);
+        p.m.rotation.set(0, (i - 1) * 0.4, k < 1 ? (1 - k) * 0.6 : 0);
+      });
+      if (lt > 1.3 + 0.45 * 2 + 0.55 && lt < LOOP - 0.3) expr = HAPPY;
+      held.sync();
+      look(rig, expr);
+    },
+  };
+}
+
+// ---------------------------------------------------------------- 20 · Signal Forms (à côté du code)
+/**
+ * La mascotte, formulaire à la main, et un chien sur une balance.
+ * 0. 12 kg: trop léger (min 20), affichage rouge, elle fronce les sourcils.
+ * 1. Le chien grandit: 35 kg, affichage vert, ✓, elle est ravie.
+ */
+function formStage(): StageScript {
+  let held: ReturnType<typeof hand>;
+  let clipboard: Prop;
+  let display: Sign;
+  let dog: T.Group;
+  let badge: Sign;
+  let shown = -1;
+  return {
+    setup(rig) {
+      const { THREE, scene } = rig;
+      rig.camera.position.set(0, 0.3, 11);
+      held = hand(rig, 'B');
+      clipboard = chapterProp(THREE, 'clipboard');
+      held.holder.add(clipboard.group);
+      // La balance: plateau, pied, cadran.
+      const scale = new THREE.Group();
+      const metal = new THREE.MeshStandardMaterial({ color: 0xc3c7d1, metalness: 0.7, roughness: 0.3 });
+      const base = new THREE.Mesh(new THREE.BoxGeometry(2, 0.35, 1.4), new THREE.MeshStandardMaterial({ color: 0x2b2838 }));
+      base.position.y = 0.18;
+      const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 0.08, 32), metal);
+      plate.position.y = 0.42;
+      display = sign(THREE, { w: 1.6, h: 0.6, draw: () => undefined });
+      display.position.set(0, 0.2, 0.71);
+      scale.add(base, plate, display);
+      scale.position.set(6.3, FLOOR_Y, 0.6);
+      scene.add(scale);
+      dog = buildDogHead(THREE).head;
+      dog.position.set(6.3, FLOOR_Y + 1.1, 0.6);
+      dog.rotation.y = -0.3;
+      scene.add(dog);
+      const light = new THREE.PointLight(0xffe2b0, 10, 6);
+      light.position.set(6.3, FLOOR_Y + 3, 3);
+      scene.add(light);
+      badge = sign(THREE, { w: 1.3, h: 1.3, draw: () => undefined });
+      badge.position.set(6.3, FLOOR_Y + 3.4, 0.8);
+      scene.add(badge);
+      floorShadow(THREE, scene, 3.4).scale.set(0.9, 1, 1);
+    },
+    update(rig, time, _dt, beat, t) {
+      stand(rig, 3.4, 0.35);
+      const ok = beat >= 1;
+      rig.uniforms.uArmB.value = 0.95 + Math.sin(time * 1.4) * 0.03;
+      if (shown !== beat) {
+        shown = beat;
+        display.redraw((ctx, W, H) => {
+          roundRect(ctx, 0, 0, W, H, 18);
+          ctx.fillStyle = '#0b0a10';
+          ctx.fill();
+          ctx.fillStyle = ok ? '#4be3a0' : '#ff4d6d';
+          ctx.font = `700 ${Math.round(H * 0.62)}px ${MONO}`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(ok ? '35 kg' : '12 kg', W / 2, H / 2 + 3);
+        });
+        badge.redraw((ctx, W, H) => {
+          ctx.beginPath();
+          ctx.arc(W / 2, H / 2, W / 2 - 8, 0, Math.PI * 2);
+          ctx.fillStyle = ok ? '#1fa86b' : '#d92b4b';
+          ctx.fill();
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 16;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          if (ok) {
+            ctx.moveTo(W * 0.28, H * 0.52);
+            ctx.lineTo(W * 0.44, H * 0.68);
+            ctx.lineTo(W * 0.74, H * 0.34);
+          } else {
+            ctx.moveTo(W * 0.32, H * 0.32);
+            ctx.lineTo(W * 0.68, H * 0.68);
+            ctx.moveTo(W * 0.68, H * 0.32);
+            ctx.lineTo(W * 0.32, H * 0.68);
+          }
+          ctx.stroke();
+        });
+      }
+      // Le chiot grandit jusqu'à 35 kg.
+      const grow = ok ? pop(t / 0.7) : 0;
+      dog.scale.setScalar(lerp(0.22, 0.4, grow));
+      dog.position.y = FLOOR_Y + lerp(0.95, 1.25, grow);
+      badge.scale.setScalar(size(pop((ok ? t - 0.6 : t - 0.3) / 0.5)));
+      let expr: Expression;
+      if (ok) {
+        const hop = t > 0.7 && t < 1.2 ? Math.sin(((t - 0.7) / 0.5) * Math.PI) * 0.3 : 0;
+        rig.pivot.position.y += hop;
+        expr = gaze(HAPPY, 1.4, -0.4);
+      } else {
+        rig.body.rotation.x = 0.05;
+        expr = gaze(STERN, 1.5, -0.6);
+      }
+      clipboard.update(ok ? time : 0.5);
+      held.sync();
+      look(rig, expr);
+    },
+  };
+}
+
+// ---------------------------------------------------------------- 22 · Trois réflexes (l'escalier)
+/**
+ * Un escalier de 17 à 22.
+ * 1. Une version à la fois: elle monte marche par marche.
+ * 2. OnPush, puis signaux: deux badges apparaissent dans cet ordre.
+ * 3. Hybride, puis sans zone.js: elle pousse la caisse zone.js qui dévale l'escalier.
+ */
+function stairs(): StageScript {
+  const STEP_W = 1.7;
+  const STEP_H = 0.55;
+  const X0 = -7.2;
+  const SCALE = 0.5;
+  const versions = ['17', '18', '19', '20', '21', '22'];
+  let badges: Sign[];
+  let crate: T.Group;
+  let crateFall: Falling | undefined;
+  let shadow: T.Mesh;
+  const stepTop = (i: number) => FLOOR_Y + STEP_H * (i + 1);
+  const stepX = (i: number) => X0 + STEP_W * (i + 0.5);
+  return {
+    setup(rig) {
+      const { THREE, scene } = rig;
+      rig.camera.position.set(0, 0.6, 12);
+      versions.forEach((v, i) => {
+        const h = STEP_H * (i + 1);
+        const step = new THREE.Mesh(
+          new THREE.BoxGeometry(STEP_W, h, 2.2),
+          new THREE.MeshStandardMaterial({ color: i === versions.length - 1 ? 0x8514f5 : 0x3b3550, roughness: 0.6 }),
+        );
+        step.position.set(stepX(i), FLOOR_Y + h / 2, 0);
+        scene.add(step);
+        const num = sign(THREE, {
+          w: 1.2,
+          h: 0.5,
+          draw(ctx, W, H) {
+            ctx.fillStyle = '#ffffff';
+            ctx.font = `700 ${Math.round(H * 0.8)}px ${SANS}`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(v, W / 2, H / 2 + 3);
+          },
+        });
+        num.position.set(stepX(i), FLOOR_Y + h - 0.3, 1.11);
+        scene.add(num);
+      });
+      badges = [pill(THREE, 'OnPush ✓', '#4be3a0', 2.6, 0.7), pill(THREE, 'signal() ✓', '#4be3a0', 2.6, 0.7)];
+      badges.forEach((b, i) => {
+        b.position.set(5.8, 2.6 - i * 1, 0.5);
+        b.scale.setScalar(0.001);
+        scene.add(b);
+      });
+      crate = new THREE.Group();
+      const box = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.8, 0.9), new THREE.MeshStandardMaterial({ color: 0x9a6a3c, roughness: 0.8 }));
+      box.position.y = 0.4;
+      const tag = pill(THREE, 'zone.js', '#6f8cff', 1.0, 0.35);
+      tag.position.set(0, 0.45, 0.46);
+      crate.add(box, tag);
+      scene.add(crate);
+      shadow = floorShadow(THREE, scene, 0);
+    },
+    update(rig, time, dt, beat, t) {
+      stand(rig, stepX(0), 0.2);
+      rig.pivot.scale.setScalar(SCALE);
+      let expr: Expression = HAPPY;
+      // Sur quelle marche? Étape 0: en bas (17). Étape 1: monte une marche toutes les 0.55 s.
+      let pos = 0;
+      if (beat >= 1) pos = beat === 1 ? Math.min(t / 0.55, versions.length - 1) : versions.length - 1;
+      const i = Math.floor(pos);
+      const f = pos - i;
+      const climbing = beat === 1 && pos < versions.length - 1;
+      const next = Math.min(i + 1, versions.length - 1);
+      rig.pivot.position.x = lerp(stepX(i), stepX(next), ease(f));
+      rig.pivot.position.y = lerp(stepTop(i), stepTop(next), ease(f)) + (climbing ? Math.sin(Math.PI * f) * 0.5 : 0);
+      if (climbing) {
+        rig.uniforms.uArmA.value = 0.3;
+        rig.uniforms.uArmB.value = 0.8;
+        expr = FOCUSED;
+      }
+      // Badges OnPush puis signal(), dans l'ordre.
+      badges.forEach((b, k) => {
+        const at = 0.3 + k * 0.9;
+        b.scale.setScalar(size(beat >= 2 ? (beat === 2 ? pop((t - at) / 0.5) : 1) : 0));
+      });
+      if (beat === 2) {
+        rig.pivot.rotation.y = 0.5;
+        expr = gaze(HAPPY, 1.6, 0.6);
+      }
+      // La caisse zone.js à côté d'elle en haut… qu'elle pousse dans l'escalier.
+      const topI = versions.length - 1;
+      if (beat < 3 || t < 0.6) {
+        crateFall = undefined;
+        crate.position.set(stepX(topI) - 0.55, stepTop(topI), 0.3);
+        crate.rotation.set(0, 0, 0);
+        crate.visible = beat >= 1;
+      } else {
+        // Pas de sol en escalier: on la fait rebondir de marche en marche jusqu'en bas.
+        crateFall ??= { vx: -2.6, vy: 2.2, spin: 3.5, bottom: 0, resting: false };
+        const under = Math.max(0, Math.min(topI, Math.floor((crate.position.x - X0) / STEP_W)));
+        const floor = crate.position.x < X0 ? FLOOR_Y : stepTop(under);
+        fall(crate, crateFall, Math.min(dt, 0.05), floor);
+        if (crateFall.resting && crate.position.x > X0 - 1.5) {
+          crateFall.resting = false;
+          crateFall.vy = 1.6;
+          crateFall.vx = -2.4;
+        }
+      }
+      if (beat === 3) {
+        const kick = Math.sin(Math.PI * clamp01((t - 0.3) / 0.5));
+        rig.uniforms.uArmA.value = 0.6 * kick;
+        rig.pivot.rotation.y = -0.5 * kick;
+        expr = t < 0.9 ? FOCUSED : t < 2 ? lerpExpression(HAPPY, IDEA, 0.5) : HAPPY;
+        if (t > 1.6) rig.pivot.position.y += Math.abs(Math.sin((t - 1.6) * 5)) * 0.25; // elle saute de joie
+      }
+      shadow.position.set(rig.pivot.position.x, rig.pivot.position.y + 0.02, 0);
+      shadow.scale.set(SCALE, 1, SCALE);
+      look(rig, expr);
+    },
+  };
+}
+
+// ---------------------------------------------------------------- 23 · Le mode hybride (à côté du code)
+/**
+ * Trois écrans sur une étagère; celui qui fige (gelé) dit quoi migrer.
+ * 0. Elle repère l'écran gelé (« ! »).
+ * 1. Coup de marteau: la glace vole en éclats, l'écran se remet à compter.
+ */
+function hybrid(): StageScript {
+  let screens: Monitor[];
+  let held: ReturnType<typeof hand>;
+  let hammer: T.Group;
+  let shards: { m: T.Mesh; f: Falling }[];
+  const FROZEN = 1;
+  const STRIKE = 0.9;
+  return {
+    setup(rig) {
+      const { THREE, scene } = rig;
+      rig.camera.position.set(0, 0.4, 11.5);
+      const shelf = new THREE.Mesh(new THREE.BoxGeometry(7.4, 0.15, 1.2), new THREE.MeshStandardMaterial({ color: 0x3b3550 }));
+      shelf.position.set(4.8, 1.15, -0.4);
+      scene.add(shelf);
+      screens = [2.4, 4.8, 7.2].map((x) => {
+        const s = monitor(THREE, 1.9, 1.3);
+        s.group.position.set(x, 1.22 + s.lift, -0.4);
+        scene.add(s.group);
+        return s;
+      });
+      held = hand(rig, 'B');
+      hammer = hammerProp(THREE);
+      hammer.rotation.z = -0.3;
+      held.holder.add(hammer);
+      const ice = new THREE.MeshStandardMaterial({ color: 0xdff4ff, emissive: 0x9fd8ff, emissiveIntensity: 0.4, transparent: true, opacity: 0.85 });
+      shards = Array.from({ length: 10 }, () => {
+        const m = new THREE.Mesh(new THREE.TetrahedronGeometry(0.16 + Math.random() * 0.12), ice);
+        m.visible = false;
+        scene.add(m);
+        return { m, f: { vx: 0, vy: 0, spin: 0, bottom: 0.1, resting: false } };
+      });
+      floorShadow(THREE, scene, 3.9).scale.set(0.9, 1, 1);
+    },
+    update(rig, time, dt, beat, t) {
+      stand(rig, 3.9, 0.35);
+      const step = Math.min(dt, 0.05);
+      const live = (i: number) => String(Math.floor(time * 2 + i * 7) % 100);
+      let expr: Expression = gaze(IDEA, 1.6, 1.6);
+      const broken = beat >= 1 && t >= STRIKE;
+      screens.forEach((s, i) => s.show(i === FROZEN && !broken ? '12' : live(i), i === FROZEN && !broken));
+      if (beat === 0) {
+        hammer.scale.setScalar(0.001);
+        shards.forEach((s) => (s.m.visible = false));
+        rig.uniforms.uArmA.value = 0.1 + Math.sin(time * 2) * 0.05;
+        rig.body.rotation.x = -0.08;
+      } else {
+        hammer.scale.setScalar(size(pop(t / 0.4)));
+        // On arme vers le bas, puis on frappe vers le haut, sur l'écran gelé.
+        if (t < STRIKE - 0.15) rig.uniforms.uArmB.value = lerp(0.1, 0.4, ease(t / (STRIKE - 0.15)));
+        else if (t < STRIKE) rig.uniforms.uArmB.value = lerp(0.4, 1.55, ((t - STRIKE + 0.15) / 0.15) ** 2);
+        else rig.uniforms.uArmB.value = 1.55 - ease((t - STRIKE) / 0.6) * 0.9;
+        rig.body.rotation.x = -0.1;
+        if (broken) {
+          const since = t - STRIKE;
+          shards.forEach((s, i) => {
+            if (!s.m.visible) {
+              s.m.visible = true;
+              s.m.position.set(4.8 + (Math.random() - 0.5) * 1.6, 2.9 + (Math.random() - 0.5) * 1, 0.2);
+              s.f = { vx: (Math.random() - 0.5) * 5, vy: 1 + Math.random() * 3, spin: (Math.random() - 0.5) * 12, bottom: 0.1, resting: false };
+            }
+            fall(s.m, s.f, step);
+            s.m.rotation.x += s.f.spin * step;
+            void i;
+          });
+          expr = since < 0.6 ? lerpExpression(HAPPY, BONK, Math.exp(-since * 4)) : gaze(HAPPY, 1.4, 1.4);
+        } else {
+          shards.forEach((s) => (s.m.visible = false));
+          expr = gaze(FOCUSED, 1.6, 1.6);
+        }
+      }
+      held.sync(false);
       look(rig, expr);
     },
   };
