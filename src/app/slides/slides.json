@@ -79,6 +79,7 @@
   {
     "id": "zone-price",
     "kind": "stage",
+    "title": "Le prix",
     "stage": "price",
     "beats": 3,
     "alt": "La mascotte paie le prix de zone.js",
@@ -96,6 +97,7 @@
   {
     "id": "timeline",
     "kind": "stage",
+    "title": "Deux versions",
     "stage": "versions",
     "beats": 3,
     "alt": "Angular 21 puis 22",
@@ -104,6 +106,7 @@
   {
     "id": "triggers",
     "kind": "stage",
+    "title": "Qui déclenche un rendu ?",
     "stage": "triggers",
     "beats": 4,
     "alt": "Qui déclenche un rendu ?",
@@ -112,6 +115,7 @@
   {
     "id": "config",
     "kind": "stage",
+    "title": "Le fichier de config",
     "stage": "config",
     "beats": 1,
     "alt": "Le fichier de config: plus rien à écrire",
@@ -129,6 +133,7 @@
   {
     "id": "box",
     "kind": "stage",
+    "title": "Le bon chien de garde",
     "stage": "watchdog",
     "beats": 1,
     "alt": "Le bouvier aboie devant la bonne porte",
@@ -137,6 +142,7 @@
   {
     "id": "graph",
     "kind": "scene",
+    "title": "Un graphe de dépendances",
     "scene": "graph",
     "notes": "À l'écran avant: Un graphe de dépendances — Cliquez sur un signal. Cliquer sur A puis sur B. Seuls les computed qui dépendent du signal modifié se rallument. Le template est un consommateur comme un autre. L'effect est en bout de chaîne, en dernier recours. [D → démo 1] Point de départ du chenil. Starter: le champ de classe ne met plus l'écran à jour. Montrer que la valeur a changé (bouton 'autre événement'), puis passer en signal en live. Cheat sheet: src/app/demo/solutions/step1.md.",
     "demo": 1,
@@ -145,6 +151,7 @@
   {
     "id": "trap-code",
     "kind": "stage",
+    "title": "Une ligne",
     "stage": "one-line",
     "beats": 1,
     "alt": "Une ligne: count devient un signal",
@@ -154,6 +161,7 @@
   {
     "id": "traps",
     "kind": "stage",
+    "title": "Les pièges",
     "stage": "traps",
     "beats": 4,
     "alt": "Les pièges",
@@ -171,6 +179,7 @@
   {
     "id": "resource-code",
     "kind": "code",
+    "title": "Lire, de façon réactive",
     "file": "kennel.ts",
     "code": [
       "dogs = httpResource<Dog[]>(",
@@ -197,6 +206,7 @@
   {
     "id": "forms-code",
     "kind": "code",
+    "title": "Le modèle est un signal",
     "file": "dog-form.ts",
     "code": [
       "model = signal({ name: '', weight: 35 });",
@@ -225,6 +235,7 @@
   {
     "id": "migration-steps",
     "kind": "stage",
+    "title": "Trois réflexes",
     "stage": "stairs",
     "beats": 3,
     "alt": "Trois réflexes",
@@ -233,6 +244,7 @@
   {
     "id": "hybrid-code",
     "kind": "code",
+    "title": "Le mode hybride",
     "file": "app.config.ts",
     "code": [
       "provideZonelessChangeDetection()",
@@ -256,6 +268,7 @@
   {
     "id": "selectorless",
     "kind": "code",
+    "title": "Selectorless",
     "file": "preview — la syntaxe peut bouger",
     "code": [
       "<app-dog [dog]=\"d\" />",
@@ -270,6 +283,7 @@
   {
     "id": "mutations",
     "kind": "stage",
+    "title": "Mutations",
     "stage": "mutations",
     "beats": 2,
     "alt": "Mutations",
@@ -278,6 +292,7 @@
   {
     "id": "three",
     "kind": "stage",
+    "title": "Trois choses",
     "stage": "three",
     "beats": 3,
     "alt": "Trois choses",

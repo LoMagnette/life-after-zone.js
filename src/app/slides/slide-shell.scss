@@ -325,6 +325,13 @@ h2 { margin: 0; font-size: 6cqw; font-weight: 700; line-height: 1; }
   .about, .about * , .about *::before { animation: none !important; }
 }
 
+// Slide jouée par la mascotte: un titre discret en haut à gauche, la scène fait le reste.
+.stage-head {
+  justify-content: flex-start;
+  padding-top: 4cqw;
+  h2 { font-size: 4.2cqw; max-width: 60cqw; }
+}
+
 // Ouverture de chapitre jouée par la mascotte: numéro et titre à gauche, la mascotte à droite.
 .stage-chapter { max-width: 52cqw; }
 
@@ -382,7 +389,11 @@ li {
 .code-side {
   max-width: 54cqw;
   padding-right: 0;
-  pre.code { font-size: 1.7cqw; }
+  padding-top: 4cqw;
+  justify-content: flex-start;
+  gap: 1.6cqw;
+  h2 { font-size: 4cqw; max-width: 46cqw; }
+  pre.code { font-size: 1.55cqw; padding: 2.4cqw 3cqw; }
 }
 
 pre.code {

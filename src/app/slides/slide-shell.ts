@@ -18,7 +18,9 @@ function pseudo(i: number, k: number): number {
   template: `
     <div class="viewport">
       <main class="stage" [class.has-notes]="showNotes()">
-        @if (slide(); as s) {
+        <!-- Une slide = un bloc recréé à chaque changement (track par id): deux slides du même
+             type à la suite ne réutilisent pas la scène 3D (ni les animations) de la précédente. -->
+        @for (s of [slide()]; track s.id) {
           @switch (s.kind) {
             @case ('title') {
               @if (s.stage) {
@@ -80,6 +82,10 @@ function pseudo(i: number, k: number): number {
               @if (s.number) {
                 <section class="slide section stage-chapter">
                   <span class="number">{{ s.number }}</span>
+                  <h2>{{ s.title }}</h2>
+                </section>
+              } @else if (s.title) {
+                <section class="slide stage-head">
                   <h2>{{ s.title }}</h2>
                 </section>
               }
