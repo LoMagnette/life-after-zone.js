@@ -325,6 +325,9 @@ h2 { margin: 0; font-size: 6cqw; font-weight: 700; line-height: 1; }
   .about, .about * , .about *::before { animation: none !important; }
 }
 
+// Ouverture de chapitre jouée par la mascotte: numéro et titre à gauche, la mascotte à droite.
+.stage-chapter { max-width: 52cqw; }
+
 .section {
   .number {
     font-size: 22cqw;

@@ -27,7 +27,10 @@ import type { Mode, SceneHandle } from './scenes';
   `,
 })
 export class ThreeScene {
-  readonly scene = input.required<'dog' | 'mascot' | 'thinking' | 'grandpa' | 'hammer' | 'react' | 'tree' | 'graph'>();
+  readonly scene = input.required<'dog' | 'mascot' | 'thinking' | 'grandpa' | 'hammer' | 'react' | 'stage' | 'tree' | 'graph'>();
+  /** Scène « stage »: nom du script (voir STAGES dans stages.ts) et étape courante. */
+  readonly stage = input<string | undefined>(undefined);
+  readonly beat = input(0);
   readonly interactive = input(false);
   /** « walk-in »: la mascotte arrive en marchant (suite directe de la slide précédente). */
   readonly entrance = input<'walk-in' | undefined>(undefined);
@@ -59,6 +62,10 @@ export class ThreeScene {
       untracked(() => this.handle?.setMode?.(m));
     });
     effect(() => {
+      const beat = this.beat();
+      untracked(() => this.handle?.setBeat?.(beat));
+    });
+    effect(() => {
       const mood = this.mood();
       const pulse = this.pulse();
       if (mood) untracked(() => this.handle?.setMood?.(mood, pulse));
@@ -73,7 +80,7 @@ export class ThreeScene {
 
     afterNextRender(async () => {
       // three.js est chargé à la demande: ça évite de le mettre dans le bundle initial.
-      const [THREE, scenes] = await Promise.all([import('three'), import('./scenes')]);
+      const [THREE, scenes, stages] = await Promise.all([import('three'), import('./scenes'), import('./stages')]);
       if (disposed) return;
 
       const el = this.canvas().nativeElement;
@@ -95,12 +102,15 @@ export class ThreeScene {
       this.handle =
         name === 'dog'
           ? scenes.dogScene(ctx)
+          : name === 'stage'
+            ? scenes.mascotScene(ctx, 'stage', stages.STAGES[this.stage() ?? '']?.())
           : name === 'mascot' || name === 'thinking' || name === 'grandpa' || name === 'hammer' || name === 'react'
             ? scenes.mascotScene(ctx, name === 'mascot' ? 'dance' : name === 'thinking' ? 'think' : name)
             : name === 'tree'
               ? scenes.treeScene(ctx)
               : scenes.graphScene(ctx);
       this.handle.setMode?.(this.mode());
+      this.handle.setBeat?.(this.beat());
       const mood = this.mood();
       if (mood) this.handle.setMood?.(mood, this.pulse());
 

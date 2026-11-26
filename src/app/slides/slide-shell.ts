@@ -71,6 +71,15 @@ function pseudo(i: number, k: number): number {
                 <i class="bar bottom"></i>
               </div>
             }
+            @case ('stage') {
+              <app-three-scene class="bg" scene="stage" [stage]="s.stage" [beat]="beat()" role="img" [attr.aria-label]="s.alt" />
+              @if (s.number) {
+                <section class="slide section stage-chapter">
+                  <span class="number">{{ s.number }}</span>
+                  <h2>{{ s.title }}</h2>
+                </section>
+              }
+            }
             @case ('ask') {
               <app-three-scene
                 class="bg neutral"
@@ -259,6 +268,7 @@ export class SlideShell {
   protected label(s: (typeof SLIDES)[number]): string {
     if (s.kind === 'image') return s.text ?? s.alt;
     if (s.kind === 'memory' || s.kind === 'workshop') return s.alt;
+    if (s.kind === 'stage') return s.title ?? s.alt;
     return 'title' in s ? s.title : s.text;
   }
 
@@ -268,6 +278,8 @@ export class SlideShell {
   private exiting = false;
   /** La slide courante a été atteinte en suivant la mascotte (elle arrive en marchant). */
   protected readonly walkIn = signal(false);
+  /** Slides « stage »: étape courante (→ avance les étapes avant de changer de slide). */
+  protected readonly beat = signal(0);
   /** Le bloc JS vient de tomber sur le texte de la question. */
   protected readonly splashed = signal(false);
   /** Slide « Zone.js vs Signal »: mode courant (un clic sur la scène bascule) et compteur. */
@@ -309,12 +321,15 @@ export class SlideShell {
   /** Slide précédente; sur l'arbre en mode signaux, on revient d'abord à zone.js. */
   protected previous(): void {
     if (this.isTreeSlide() && this.treeMode() === 'signal') return this.treeMode.set('zone');
+    if (this.slide()?.kind === 'stage' && this.beat() > 0) return this.beat.update((b) => b - 1);
     this.go(this.index());
   }
 
   /** Slide suivante; sur le souvenir, la mascotte joue d'abord sa sortie. */
   protected next(): void {
     if (this.isTreeSlide() && this.treeMode() === 'zone') return this.treeMode.set('signal');
+    const s = this.slide();
+    if (s?.kind === 'stage' && this.beat() < (s.beats ?? 0)) return this.beat.update((b) => b + 1);
     const target = this.index() + 2;
     const kind = this.slide()?.kind;
     if ((kind !== 'memory' && kind !== 'ask' && kind !== 'workshop') || this.exiting) return this.go(target);
@@ -340,6 +355,7 @@ export class SlideShell {
     this.splashed.set(false);
     this.treeMode.set('zone');
     this.treeChecks.set(0);
+    this.beat.set(0);
     const target = Math.min(Math.max(n, 1), SLIDES.length);
     this.overview.set(false);
     void this.router.navigate(['/slides', target]);

@@ -19,6 +19,10 @@ export const appConfig: ApplicationConfig = {
         onViewTransitionCreated: ({ transition }) => {
           const root = document.documentElement;
           if (!['pan-right', 'crossfade', 'iris'].some((c) => root.classList.contains(c))) {
+            // Une transition sautée rejette ses promesses (AbortError): on les absorbe.
+            transition.ready.catch(() => undefined);
+            transition.finished.catch(() => undefined);
+            transition.updateCallbackDone.catch(() => undefined);
             transition.skipTransition();
             return;
           }

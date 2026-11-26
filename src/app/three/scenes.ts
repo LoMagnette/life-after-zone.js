@@ -10,6 +10,8 @@ export interface SceneHandle {
   setMode?(mode: Mode): void;
   /** Mascotte qui réagit: humeur (zone.js = choquée, signaux = détendue) et compteur de re-rendus. */
   setMood?(mood: Mode, pulse: number): void;
+  /** Slides « stage »: étape courante (→ fait avancer les étapes avant de changer de slide). */
+  setBeat?(beat: number): void;
   /** Animation de sortie avant de quitter la slide; la promesse se résout quand elle est finie. */
   exit?(): Promise<void>;
   dispose(): void;
@@ -43,7 +45,7 @@ function label(THREE: ThreeModule, text: string, color = '#ecebff'): T.Sprite {
   return sprite;
 }
 
-function disposeAll(scene: T.Scene): void {
+export function disposeAll(scene: T.Scene): void {
   scene.traverse((o) => {
     const m = o as T.Mesh;
     m.geometry?.dispose();
@@ -432,7 +434,7 @@ const smooth = (e0: number, e1: number, x: number) => {
  * sculpt pleine résolution, et chaque zone a été décimée séparément: les bords restent nets.
  * [couleur de base, couleur vers le haut à gauche] pour reproduire le reflet magenta de l'image.
  */
-const MASCOT_COLORS: readonly (readonly [number, number])[] = [
+export const MASCOT_COLORS: readonly (readonly [number, number])[] = [
   [0xff0a85, 0xd60aff], // 0 bouclier: rose vif → magenta
   [0xf7ecfb, 0xc9b2f2], // 1 visage: blanc → lavande
   [0xe8237a, 0xd21a9a], // 2 sourcils
@@ -451,7 +453,11 @@ const MASCOT_COLORS: readonly (readonly [number, number])[] = [
  * Coordonnées du modèle: Y en haut, pieds à y=0, hauteur ~162, face vers +Z.
  * Couleurs d'après public/mascot/colored-mascott.png.
  */
-export function mascotScene({ THREE, scene, camera, entrance, onCue }: SceneContext, pose: 'dance' | 'think' | 'grandpa' | 'hammer' | 'react' = 'dance'): SceneHandle {
+export function mascotScene(
+  { THREE, scene, camera, entrance, onCue }: SceneContext,
+  pose: 'dance' | 'think' | 'grandpa' | 'hammer' | 'react' | 'stage' = 'dance',
+  script?: StageScript,
+): SceneHandle {
   scene.add(new THREE.AmbientLight(0xffffff, 0.9));
   const key = new THREE.DirectionalLight(0xfff1de, 2.4);
   key.position.set(-3, 5, 9);
@@ -467,7 +473,8 @@ export function mascotScene({ THREE, scene, camera, entrance, onCue }: SceneCont
   const grandpa = pose === 'grandpa';
   const mechanic = pose === 'hammer';
   const reacting = pose === 'react';
-  const baseY = thinking || grandpa || mechanic || reacting ? -3.1 : -2.9;
+  const staged = pose === 'stage' && !!script;
+  const baseY = thinking || grandpa || mechanic || reacting || staged ? -3.1 : -2.9;
   const pivot = new THREE.Group();
   pivot.position.set(thinking ? -3.2 : grandpa ? 3.7 : mechanic ? HAMMER_X : reacting ? 0 : 4.6, baseY, 0);
   scene.add(pivot);
@@ -501,6 +508,10 @@ export function mascotScene({ THREE, scene, camera, entrance, onCue }: SceneCont
   let probe: ProbeState | undefined;
   let lastDepth = 0;
   let mascotMesh: T.Mesh | undefined;
+  // Slides « stage »: un script pilote la mascotte, étape par étape.
+  let stageRig: StageRig | undefined;
+  let stageBeat = 0;
+  let beatAt = NaN;
   let shoulderB = { x: 0, y: 0 };
   let gripB = { x: 0, y: 0 };
   // Arrivée en marchant (slide « question » après le papy): départ juste hors champ à gauche.
@@ -652,6 +663,24 @@ export function mascotScene({ THREE, scene, camera, entrance, onCue }: SceneCont
       // Marteau dans la main baissée: il tourne autour de l'épaule du même angle que le bras.
       workshop = buildWorkshop(THREE, scene, mesh, shoulderB, gripB);
     }
+    if (staged && script) {
+      const cx = center.x;
+      const cy = box.min.y;
+      const cz = center.z;
+      stageRig = {
+        THREE, scene, camera, pivot, body, mesh, material, uniforms, face, baseY,
+        at: (x, y, z = 0) => new THREE.Vector3(x - cx, y - cy, z - cz),
+        shoulderA: { x: -62 - cx, y: 66 - cy },
+        gripA: { x: -86 - cx, y: 80 - cy },
+        shoulderB,
+        gripB,
+        eyes: [uniforms.uFC.value[2], uniforms.uFC.value[3]],
+        paint,
+        cue: (name) => onCue?.(name),
+        blink: 0,
+      };
+      script.setup(stageRig);
+    }
     ready = true;
   })();
 
@@ -663,6 +692,13 @@ export function mascotScene({ THREE, scene, camera, entrance, onCue }: SceneCont
   return {
     update(time, delta) {
       const blink = blinkAt(time);
+      if (staged) {
+        if (!stageRig || !script) return;
+        if (Number.isNaN(beatAt)) beatAt = time;
+        stageRig.blink = blink;
+        script.update(stageRig, time, delta, stageBeat, time - beatAt);
+        return;
+      }
       if (thinking && leave) {
         if (Number.isNaN(leave.start)) {
           leave.start = time;
@@ -844,6 +880,11 @@ export function mascotScene({ THREE, scene, camera, entrance, onCue }: SceneCont
       // Pas chassé: une jambe puis l'autre.
       uniforms.uLegs.value.set(Math.max(0, half), Math.max(0, -half));
     },
+    setBeat(n) {
+      if (n === stageBeat) return;
+      stageBeat = n;
+      beatAt = NaN; // le temps de l'étape repart au prochain update
+    },
     setMood(mood, pulse) {
       if (pulse > react.pulse) react.pulsed = true; // un nouveau re-rendu: elle réagit
       react.pulse = pulse;
@@ -900,7 +941,7 @@ function questionMarkMesh(THREE: ThreeModule, material: T.Material): T.Group {
  * Des « ? » qui flottent autour de la tête de la mascotte.
  * Ils apparaissent l'un après l'autre puis ondulent sans jamais tourner le dos au public.
  */
-function questionMarks(THREE: ThreeModule, scene: T.Scene, x0: number): { update(time: number, away?: number): void } {
+export function questionMarks(THREE: ThreeModule, scene: T.Scene, x0: number): { update(time: number, away?: number): void } {
   const colors = [0xff0a85, 0xd60aff, 0xf2e2f8, 0x7c2bf0, 0xff4fa8];
   const materials = colors.map(
     (color) => new THREE.MeshStandardMaterial({ color, roughness: 0.35, emissive: color, emissiveIntensity: 0.18 }),
@@ -940,15 +981,15 @@ function questionMarks(THREE: ThreeModule, scene: T.Scene, x0: number): { update
 
 // ---------------------------------------------------------------- mascot: expressions
 /** Transformation d'un trait du visage: [tx, ty, sx, sy, rotation], unités du modèle (~162 de haut). */
-type Feature = readonly [number, number, number, number, number];
+export type Feature = readonly [number, number, number, number, number];
 /** Sourcil G, sourcil D, œil G, œil D, bouche. */
-type Expression = readonly [Feature, Feature, Feature, Feature, Feature];
+export type Expression = readonly [Feature, Feature, Feature, Feature, Feature];
 
-const ID: Feature = [0, 0, 1, 1, 0];
-const NEUTRAL_FACE: Expression = [ID, ID, ID, ID, ID];
+export const ID: Feature = [0, 0, 1, 1, 0];
+export const NEUTRAL_FACE: Expression = [ID, ID, ID, ID, ID];
 
 /** Applique une expression (et le clignement) aux uniforms du shader. */
-class Face {
+export class Face {
   constructor(
     private readonly t: { set(x: number, y: number, z: number, w: number): unknown }[],
     private readonly a: number[],
@@ -962,7 +1003,7 @@ class Face {
 }
 
 /** 0..1: un clignement rapide toutes les ~3,4 s, avec parfois un double clignement. */
-function blinkAt(time: number): number {
+export function blinkAt(time: number): number {
   const period = 3.4;
   const t = time % period;
   const one = (x: number) => Math.max(0, 1 - Math.abs(x) / 0.08);
@@ -1015,7 +1056,7 @@ function thinkPose(time: number): ThinkKey {
 }
 
 /** Ombre douce au sol sous la mascotte: un disque avec un dégradé radial. */
-function floorShadow(THREE: ThreeModule, scene: T.Scene, x0: number): T.Mesh {
+export function floorShadow(THREE: ThreeModule, scene: T.Scene, x0: number): T.Mesh {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 128;
   const ctx = canvas.getContext('2d')!;
@@ -1040,7 +1081,7 @@ const GRANDPA_COLORS: readonly (readonly [number, number])[] = MASCOT_COLORS.map
   i === 2 ? ([0xf3f0ea, 0xd9d3c9] as const) : c,
 );
 /** Yeux mi-clos, sourcils tombants (bienveillant). La bouche est sous la moustache. */
-const GRANDPA_FACE: Expression = [
+export const GRANDPA_FACE: Expression = [
   [0, 0.6, 1, 1, 0.16],
   [0, 0.6, 1, 1, -0.16],
   [0, -0.4, 1, 0.6, 0],
@@ -1223,8 +1264,8 @@ interface ExitRig {
   repaint: () => void;
 }
 
-const SURPRISED: Expression = [[0, 2.4, 1, 1, 0.1], [0, 2.4, 1, 1, -0.1], [0, 0.6, 1.1, 1.15, 0], [0, 0.6, 1.1, 1.15, 0], ID];
-const SQUEEZED: Expression = [[0, -1, 1, 1, -0.2], [0, -1, 1, 1, 0.2], [0, 0, 1.1, 0.12, 0], [0, 0, 1.1, 0.12, 0], ID];
+export const SURPRISED: Expression = [[0, 2.4, 1, 1, 0.1], [0, 2.4, 1, 1, -0.1], [0, 0.6, 1.1, 1.15, 0], [0, 0.6, 1.1, 1.15, 0], ID];
+export const SQUEEZED: Expression = [[0, -1, 1, 1, -0.2], [0, -1, 1, 1, 0.2], [0, 0, 1.1, 0.12, 0], [0, 0, 1.1, 0.12, 0], ID];
 
 /** Durées des temps de la sortie, en secondes. */
 const EXIT = { crouch: 0.3, shake: 1.2, recover: 0.5, walk: 0.9 };
@@ -1236,10 +1277,10 @@ const EXIT = { crouch: 0.3, shake: 1.2, recover: 0.5, walk: 0.9 };
 const HANDOFF_X = 6.6;
 const HANDOFF_FROM = 3.7;
 const HANDOFF_SPEED = (2 * (HANDOFF_X - HANDOFF_FROM)) / EXIT.walk;
-const STEP_RATE = 4.2;
+export const STEP_RATE = 4.2;
 const HANDOFF_PHASE = EXIT.walk;
-const FLOOR_Y = -3.1;
-const GRAVITY = -16;
+export const FLOOR_Y = -3.1;
+export const GRAVITY = -16;
 
 /**
  * Le papy se secoue comme un chien mouillé: il lâche sa canne, la moustache s'envole, puis il
@@ -1369,7 +1410,7 @@ function grandpaExit(
   return t >= tEnd;
 }
 
-function lerpExpression(a: Expression, b: Expression, k: number): Expression {
+export function lerpExpression(a: Expression, b: Expression, k: number): Expression {
   return a.map((f, i) => f.map((v, j) => v + (b[i][j] - v) * k)) as unknown as Expression;
 }
 
@@ -1423,14 +1464,14 @@ const NAIL = 0.35;
 const TAP_DEPTH = 0.06;
 const BONK_DEPTH = 0.14;
 
-const FOCUSED: Expression = [
+export const FOCUSED: Expression = [
   [0.6, -0.8, 1, 1, -0.22],
   [-0.6, -0.8, 1, 1, 0.22],
   [1.2, -0.4, 1, 0.62, 0],
   [1.2, -0.4, 1, 0.62, 0],
   [2.5, 0.2, 0.6, 0.5, 0.15],
 ];
-const BONK: Expression = [
+export const BONK: Expression = [
   [0, 2.4, 1, 1, 0.1],
   [0, 2.4, 1, 1, -0.1],
   [0.6, 0.6, 1.1, 1.2, 0],
@@ -1718,7 +1759,7 @@ interface LeaveFrom {
   marks: number;
 }
 
-const IDEA: Expression = [[0, 2.6, 1, 1, 0.08], [0, 2.6, 1, 1, -0.08], [1, 1, 1.1, 1.2, 0], [1, 1, 1.1, 1.2, 0], [0.5, -0.3, 0.55, 0.85, 0]];
+export const IDEA: Expression = [[0, 2.6, 1, 1, 0.08], [0, 2.6, 1, 1, -0.08], [1, 1, 1.1, 1.2, 0], [1, 1, 1.1, 1.2, 0], [0.5, -0.3, 0.55, 0.85, 0]];
 
 /**
  * La mascotte a une idée, file à droite jusqu'à sa place sur la slide suivante, le bloc JS tombe
@@ -1805,7 +1846,7 @@ const SCOPE = { drop: 0.35, popIn: 0.6, place: 1.05, landed: 1.55, lean: 1.55, d
 /** Axe de l'oculaire (repère du microscope): incliné vers le public, pour que la caméra plonge dedans. */
 const EYEPIECE_TILT = 0.55;
 
-const CURIOUS: Expression = [
+export const CURIOUS: Expression = [
   [0, 2.2, 1, 1, 0.12],
   [0, 0.3, 1, 1, -0.05],
   [1.6, -0.6, 1, 1, 0],
@@ -1834,7 +1875,7 @@ interface Microscope {
 }
 
 /** Un petit microscope de labo aux couleurs de la mascotte (unités du monde, base à y = 0). */
-function buildMicroscope(THREE: ThreeModule): Microscope {
+export function buildMicroscope(THREE: ThreeModule): Microscope {
   const g = new THREE.Group();
   const body = new THREE.MeshStandardMaterial({ color: 0xf2e2f8, roughness: 0.4 });
   const dark = new THREE.MeshStandardMaterial({ color: 0x2b2838, roughness: 0.5, metalness: 0.3 });
@@ -2024,7 +2065,7 @@ function microscopeExit(
  * zone.js, terrifiée: sourcils très hauts, coins intérieurs relevés (la peur, pas la colère),
  * de grands blancs d'yeux avec de petites pupilles, bouche grande ouverte qui crie.
  */
-const TERRIFIED: Expression = [
+export const TERRIFIED: Expression = [
   [0.6, 3.6, 1, 1, 0.38],
   [0.6, 3.6, 1, 1, -0.38],
   ID, // les yeux d'origine sont cachés sous les blancs; les pupilles sont des objets à part
@@ -2032,7 +2073,7 @@ const TERRIFIED: Expression = [
   [0.4, -1.6, 0.8, 1.6, 0],
 ];
 /** Signaux, détendue (derrière ses lunettes de soleil): sourcils posés, grand sourire en coin. */
-const CHILL: Expression = [
+export const CHILL: Expression = [
   [0.4, 1.2, 1, 1, -0.06],
   [0.4, 1.2, 1, 1, 0.06],
   [1, -0.3, 1, 0.45, 0],
@@ -2207,7 +2248,7 @@ function reactPose(
 }
 
 /** Gouttes de sueur: une qui coule en continu quand elle a peur, trois qui jaillissent à chaque sursaut. */
-function sweatDrops(THREE: ThreeModule, pivot: T.Group): { update(since: number, fear: number, time: number): void } {
+export function sweatDrops(THREE: ThreeModule, pivot: T.Group): { update(since: number, fear: number, time: number): void } {
   const mat = new THREE.MeshStandardMaterial({
     color: 0xa8dcff,
     emissive: 0x3b82c4,
@@ -2245,4 +2286,43 @@ function sweatDrops(THREE: ThreeModule, pivot: T.Group): { update(since: number,
       });
     },
   };
+}
+
+// ---------------------------------------------------------------- mascot: slides « stage »
+/** Ce qu'un script de slide « stage » peut piloter. Coordonnées du modèle via `at()` (unités du modèle). */
+export interface StageRig {
+  THREE: ThreeModule;
+  scene: T.Scene;
+  camera: T.PerspectiveCamera;
+  /** Pivot aux pieds (monde) et corps (inclinaison, écrasement). */
+  pivot: T.Group;
+  body: T.Group;
+  /** Le maillage de la mascotte: y attacher des accessoires en unités du modèle. */
+  mesh: T.Mesh;
+  material: T.MeshStandardMaterial;
+  uniforms: { uArmA: { value: number }; uArmB: { value: number }; uLegs: { value: T.Vector2 } };
+  face: Face;
+  baseY: number;
+  /** Point du modèle (repère des fichiers OBJ) → repère du maillage recentré. */
+  at(x: number, y: number, z?: number): T.Vector3;
+  /** Épaules et mains (repère du maillage) du bras levé (A, côté gauche) et du bras baissé (B). */
+  shoulderA: { x: number; y: number };
+  gripA: { x: number; y: number };
+  shoulderB: { x: number; y: number };
+  gripB: { x: number; y: number };
+  /** Centres des yeux (repère du maillage). */
+  eyes: T.Vector2[];
+  /** Repeint la mascotte (ex. MASCOT_COLORS). */
+  paint(colors: readonly (readonly [number, number])[]): void;
+  /** Prévenir la page (ex. « splash »). */
+  cue(name: string): void;
+  /** Clignement courant (0..1), à passer à face.set(). */
+  blink: number;
+}
+
+/** Une slide « stage »: la mascotte joue la slide, étape par étape (→). */
+export interface StageScript {
+  setup(rig: StageRig): void;
+  /** `beat`: étape courante (0 = arrivée sur la slide); `sinceBeat`: secondes depuis le début de l'étape. */
+  update(rig: StageRig, time: number, delta: number, beat: number, sinceBeat: number): void;
 }

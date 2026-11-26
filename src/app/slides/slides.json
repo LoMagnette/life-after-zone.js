@@ -78,68 +78,53 @@
   },
   {
     "id": "zone-price",
-    "kind": "bullets",
-    "title": "Le prix",
-    "items": [
-      "Re-rendus invisibles",
-      "Stack traces illisibles",
-      "Bundle plus lourd"
-    ],
-    "notes": "Anecdote client: un écran de 400 lignes qui se redessinait à chaque mouvement de souris. Trust me, I've done that. Ne pas se moquer de zone.js, il a rendu énormément de services. Détails si besoin: contrôle approximatif ('pourquoi ça s'est redessiné ?'), libs qui cassent le patching (async/await natif)."
+    "kind": "stage",
+    "stage": "price",
+    "beats": 3,
+    "alt": "La mascotte paie le prix de zone.js",
+    "notes": "À l'écran avant: Le prix: Re-rendus invisibles · Stack traces illisibles · Bundle plus lourd (une étape par point: le mur repeint, la stack trace, la caisse zone.js). Anecdote client: un écran de 400 lignes qui se redessinait à chaque mouvement de souris. Trust me, I've done that. Ne pas se moquer de zone.js, il a rendu énormément de services. Détails si besoin: contrôle approximatif ('pourquoi ça s'est redessiné ?'), libs qui cassent le patching (async/await natif)."
   },
   {
     "id": "s2",
-    "kind": "section",
+    "kind": "stage",
+    "stage": "chapter-2",
     "number": 2,
     "title": "Ce qui a changé",
-    "subtitle": "Angular 21, puis 22",
-    "notes": ""
+    "alt": "Chapitre 2: Ce qui a changé",
+    "notes": "À l'écran avant: Ce qui a changé — Angular 21, puis 22."
   },
   {
     "id": "timeline",
-    "kind": "bullets",
-    "title": "Deux versions",
-    "items": [
-      "21 : zoneless par défaut",
-      "22 : OnPush par défaut",
-      "22 : Signal Forms stables"
-    ],
-    "notes": "ATTENTION: vérifier cette chronologie avant le jour J sur angular.dev. D'après mes sources, zoneless par défaut = 21, OnPush par défaut = 22. L'abstract dit 22 pour les deux, donc dire 'avec 21 puis 22' sans insister. Contexte: 17-19 control flow et signaux, 20 zoneless en preview développeur et resource."
+    "kind": "stage",
+    "stage": "versions",
+    "beats": 3,
+    "alt": "Angular 21 puis 22",
+    "notes": "À l'écran avant: Deux versions: 21 : zoneless par défaut · 22 : OnPush par défaut · 22 : Signal Forms stables (étape 1: l'étiquette zone.js tombe, 2: bouton OnPush, 3: formulaire). ATTENTION: vérifier cette chronologie avant le jour J sur angular.dev. D'après mes sources, zoneless par défaut = 21, OnPush par défaut = 22. L'abstract dit 22 pour les deux, donc dire 'avec 21 puis 22' sans insister. Contexte: 17-19 control flow et signaux, 20 zoneless en preview développeur et resource."
   },
   {
     "id": "triggers",
-    "kind": "bullets",
-    "title": "Qui déclenche un rendu ?",
-    "items": [
-      "Un signal lu dans le template",
-      "Un événement du template",
-      "markForCheck, AsyncPipe",
-      "Rien d’autre"
-    ],
-    "notes": "C'est LA slide à retenir pour la migration: la liste est courte. Si ça ne rentre pas dans cette liste, l'écran ne bougera pas. On voit ça tout de suite en démo. Détail: ComponentRef.setInput() compte aussi. Pas de setTimeout magique."
+    "kind": "stage",
+    "stage": "triggers",
+    "beats": 4,
+    "alt": "Qui déclenche un rendu ?",
+    "notes": "À l'écran avant: Qui déclenche un rendu ? Un signal lu dans le template · Un événement du template · markForCheck, AsyncPipe · Rien d’autre (une étape par invité devant le videur; setTimeout est refoulé). C'est LA slide à retenir pour la migration: la liste est courte. Si ça ne rentre pas dans cette liste, l'écran ne bougera pas. On voit ça tout de suite en démo. Détail: ComponentRef.setInput() compte aussi. Pas de setTimeout magique."
   },
   {
     "id": "config",
-    "kind": "code",
-    "title": "Le fichier de config",
-    "file": "app.config.ts",
-    "code": [
-      "// Avant",
-      "provideZoneChangeDetection({ eventCoalescing: true })",
-      "",
-      "// Maintenant",
-      "// rien à écrire"
-    ],
-    "caption": "Le code que je n’écris pas est le code qui n’a pas de bug.",
-    "notes": "Montrer le vrai app.config.ts de ce projet. Pas de zone.js dans package.json non plus."
+    "kind": "stage",
+    "stage": "config",
+    "beats": 1,
+    "alt": "Le fichier de config: plus rien à écrire",
+    "notes": "À l'écran avant: Le fichier de config — Le code que je n’écris pas est le code qui n’a pas de bug. (étape 1: elle arrache la ligne provideZoneChangeDetection). Montrer le vrai app.config.ts de ce projet. Pas de zone.js dans package.json non plus."
   },
   {
     "id": "s3",
-    "kind": "section",
+    "kind": "stage",
+    "stage": "chapter-3",
     "number": 3,
     "title": "Penser en signaux",
-    "subtitle": "Le modèle mental",
-    "notes": ""
+    "alt": "Chapitre 3: Penser en signaux",
+    "notes": "À l'écran avant: Penser en signaux — Le modèle mental."
   },
   {
     "id": "box",
@@ -188,11 +173,12 @@
   },
   {
     "id": "s4",
-    "kind": "section",
+    "kind": "stage",
+    "stage": "chapter-4",
     "number": 4,
     "title": "Les données",
-    "subtitle": "resource et httpResource",
-    "notes": ""
+    "alt": "Chapitre 4: Les données",
+    "notes": "À l'écran avant: Les données — resource et httpResource."
   },
   {
     "id": "resource-code",
@@ -213,11 +199,12 @@
   },
   {
     "id": "s5",
-    "kind": "section",
+    "kind": "stage",
+    "stage": "chapter-5",
     "number": 5,
     "title": "Les formulaires",
-    "subtitle": "Signal Forms",
-    "notes": ""
+    "alt": "Chapitre 5: Les formulaires",
+    "notes": "À l'écran avant: Les formulaires — Signal Forms."
   },
   {
     "id": "forms-code",
@@ -240,11 +227,12 @@
   },
   {
     "id": "s6",
-    "kind": "section",
+    "kind": "stage",
+    "stage": "chapter-6",
     "number": 6,
     "title": "Migrer",
-    "subtitle": "Sans tout casser",
-    "notes": ""
+    "alt": "Chapitre 6: Migrer",
+    "notes": "À l'écran avant: Migrer — Sans tout casser."
   },
   {
     "id": "migration-steps",
@@ -273,11 +261,12 @@
   },
   {
     "id": "s7",
-    "kind": "section",
+    "kind": "stage",
+    "stage": "chapter-7",
     "number": 7,
     "title": "Et après ?",
-    "subtitle": "Ce qui se prépare",
-    "notes": ""
+    "alt": "Chapitre 7: Et après ?",
+    "notes": "À l'écran avant: Et après ? — Ce qui se prépare."
   },
   {
     "id": "selectorless",

@@ -34,6 +34,11 @@ export type Slide = Base &
     | { kind: 'quote'; text: string; caption?: string }
     /** Souvenir en 3D (mascotte en papy devant la bannière DevDay 2025), avec l'effet « flash-back ». */
     | { kind: 'memory'; scene: 'grandpa'; alt: string }
+    /**
+     * La mascotte joue la slide (script `stage` de stages.ts), étape par étape: `beats` appuis sur →
+     * avant de passer à la slide suivante. `number`/`title`: ouverture de chapitre (texte à gauche).
+     */
+    | { kind: 'stage'; stage: string; alt: string; beats?: number; number?: number; title?: string }
     /** Question à la salle, devant la mascotte en 3D qui réfléchit. */
     | { kind: 'ask'; text: string; caption?: string }
     | { kind: 'code'; title: string; file: string; code: string; caption?: string }
