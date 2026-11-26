@@ -183,8 +183,14 @@ function pseudo(i: number, k: number): number {
                   </button>
                 </div>
               }
+              @if (s.scene === 'graph') {
+                <!-- Le graphe vu par la mascotte: détendue, elle hoche la tête à chaque propagation. -->
+                <app-three-scene class="graph-buddy" scene="react" mood="signal" [pulse]="treeChecks()" aria-hidden="true" />
+              }
               <section class="slide scene">
-                <h2>{{ s.title }}</h2>
+                @if (s.title) {
+                  <h2>{{ s.title }}</h2>
+                }
                 @if (s.hint) {
                   <p class="caption">{{ s.hint }}</p>
                 }
@@ -269,6 +275,7 @@ export class SlideShell {
     if (s.kind === 'image') return s.text ?? s.alt;
     if (s.kind === 'memory' || s.kind === 'workshop') return s.alt;
     if (s.kind === 'stage') return s.title ?? s.alt;
+    if (s.kind === 'scene') return s.title ?? s.alt ?? s.scene;
     return 'title' in s ? s.title : s.text;
   }
 

@@ -80,6 +80,39 @@ export function dogScene({ THREE, scene, camera }: SceneContext): SceneHandle {
   rim.position.set(7, 2, -3);
   scene.add(key, rim);
 
+  const { head, ears } = buildDogHead(THREE);
+  head.position.set(4.4, 0.2, 0);
+  head.scale.setScalar(0.8);
+  scene.add(head);
+  camera.position.set(0, 0, 10);
+
+  // Poussière de paille derrière
+  const count = 500;
+  const pos = new Float32Array(count * 3);
+  for (let n = 0; n < count; n++) {
+    pos[n * 3] = (Math.random() - 0.5) * 24;
+    pos[n * 3 + 1] = (Math.random() - 0.5) * 14;
+    pos[n * 3 + 2] = -2 - Math.random() * 8;
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const dust = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xffb066, size: 0.05, transparent: true, opacity: 0.4 }));
+  scene.add(dust);
+
+  return {
+    update(time) {
+      head.rotation.y = -0.2 + Math.sin(time * 0.4) * 0.22;
+      head.rotation.x = 0.05 + Math.sin(time * 0.3) * 0.05;
+      head.position.y = 0.3 + Math.sin(time * 1.1) * 0.06;
+      ears.forEach((e) => (e.rotation.x = 0.2 + Math.sin(time * 0.9 + (e.userData['side'] as number)) * 0.08));
+      dust.rotation.z = time * 0.01;
+    },
+    dispose: () => disposeAll(scene),
+  };
+}
+
+/** La tête de bouvier des Flandres low-poly (voir dogScene), réutilisable ailleurs. */
+export function buildDogHead(THREE: ThreeModule): { head: T.Group; ears: T.Mesh[] } {
   const rand = rng(7);
   const r = (a: number, b: number) => a + (b - a) * rand();
   const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -177,34 +210,7 @@ export function dogScene({ THREE, scene, camera }: SceneContext): SceneHandle {
     ears.push(ear);
   }
 
-  head.position.set(4.4, 0.2, 0);
-  head.scale.setScalar(0.8);
-  scene.add(head);
-  camera.position.set(0, 0, 10);
-
-  // Poussière de paille derrière
-  const count = 500;
-  const pos = new Float32Array(count * 3);
-  for (let n = 0; n < count; n++) {
-    pos[n * 3] = (Math.random() - 0.5) * 24;
-    pos[n * 3 + 1] = (Math.random() - 0.5) * 14;
-    pos[n * 3 + 2] = -2 - Math.random() * 8;
-  }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  const dust = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xffb066, size: 0.05, transparent: true, opacity: 0.4 }));
-  scene.add(dust);
-
-  return {
-    update(time) {
-      head.rotation.y = -0.2 + Math.sin(time * 0.4) * 0.22;
-      head.rotation.x = 0.05 + Math.sin(time * 0.3) * 0.05;
-      head.position.y = 0.3 + Math.sin(time * 1.1) * 0.06;
-      ears.forEach((e) => (e.rotation.x = 0.2 + Math.sin(time * 0.9 + (e.userData['side'] as number)) * 0.08));
-      dust.rotation.z = time * 0.01;
-    },
-    dispose: () => disposeAll(scene),
-  };
+  return { head, ears };
 }
 
 // ---------------------------------------------------------------- tree
@@ -325,7 +331,7 @@ const GRAPH: GNode[] = [
   { name: 'vue', kind: 'template', pos: [3, 0, 0], deps: ['C', 'D', 'E'] },
 ];
 
-export function graphScene({ THREE, scene, camera }: SceneContext): SceneHandle {
+export function graphScene({ THREE, scene, camera, onChecks }: SceneContext): SceneHandle {
   scene.add(new THREE.AmbientLight(0xffffff, 0.6));
   const light = new THREE.PointLight(0xffffff, 60, 40);
   light.position.set(0, 4, 8);
@@ -366,6 +372,7 @@ export function graphScene({ THREE, scene, camera }: SceneContext): SceneHandle 
   );
 
   const raycaster = new THREE.Raycaster();
+  let checks = 0;
   let auto = 0;
   let lastClick = -10;
   let clock = 0;
@@ -386,6 +393,8 @@ export function graphScene({ THREE, scene, camera }: SceneContext): SceneHandle 
       }
     }
     for (const [name, depth] of reached) byName.get(name)!.delay = depth * 0.45;
+    checks += reached.size;
+    onChecks?.(checks);
   }
 
   return {

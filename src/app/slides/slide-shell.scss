@@ -412,6 +412,16 @@ pre.code {
   height: 21cqw;
   margin: -1.5cqw -1cqw 0 0;
 }
+// Graphe de dépendances: la mascotte regarde la démo depuis le coin en bas à droite.
+.graph-buddy {
+  position: absolute;
+  right: 1cqw;
+  bottom: 0;
+  width: 22cqw;
+  height: 24cqw;
+  z-index: 2;
+  pointer-events: none;
+}
 .tree-counter {
   pointer-events: auto;
   display: flex;

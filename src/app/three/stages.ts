@@ -9,9 +9,11 @@ import {
   GRAVITY,
   IDEA,
   NEUTRAL_FACE,
+  SQUEEZED,
   STEP_RATE,
   type StageRig,
   type StageScript,
+  buildDogHead,
   floorShadow,
   lerpExpression,
   questionMarks,
@@ -36,6 +38,9 @@ export const STAGES: Record<string, () => StageScript> = {
   versions,
   triggers,
   config,
+  watchdog,
+  'one-line': oneLine,
+  traps,
 };
 
 type ThreeModule = typeof import('three');
@@ -1001,4 +1006,517 @@ function sunglasses(rig: StageRig, frameColor: number): T.Group {
   g.add(bridge);
   rig.mesh.add(g);
   return g;
+}
+
+// ---------------------------------------------------------------- accessoires: écran, marteau, étoiles
+interface Monitor {
+  group: T.Group;
+  /** Hauteur du centre de l'écran au-dessus du sol (pour le poser). */
+  lift: number;
+  /** Affiche une valeur; « gelé »: écran bleu glacé, givre dans les coins, valeur figée. */
+  show(text: string, frozen: boolean): void;
+}
+
+function monitor(THREE: ThreeModule, w = 2.4, h = 1.6): Monitor {
+  const group = new THREE.Group();
+  const dark = new THREE.MeshStandardMaterial({ color: 0x2b2838, roughness: 0.5 });
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(w + 0.25, h + 0.25, 0.2), dark);
+  const neck = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.7, 0.15), dark);
+  neck.position.y = -h / 2 - 0.45;
+  const foot = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.08, 0.5), dark);
+  foot.position.y = -h / 2 - 0.8;
+  const screen = sign(THREE, { w, h, draw: () => undefined });
+  screen.position.z = 0.11;
+  group.add(frame, neck, foot, screen);
+  let shown = '';
+  return {
+    group,
+    lift: h / 2 + 0.84,
+    show(text, frozen) {
+      const key = `${text}|${frozen}`;
+      if (key === shown) return;
+      shown = key;
+      screen.redraw((ctx, W, H) => {
+        ctx.fillStyle = frozen ? '#bfe6ff' : '#0b0a10';
+        ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = frozen ? '#4a7fb5' : '#4be3a0';
+        ctx.font = `700 ${Math.round(H * 0.62)}px ${SANS}`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, W / 2, H / 2 + 6);
+        if (frozen) {
+          // Du givre qui part des coins.
+          ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+          ctx.lineWidth = 6;
+          for (const [cx, cy] of [[0, 0], [W, 0], [0, H], [W, H]]) {
+            for (let i = 0; i < 8; i++) {
+              const a = (i / 8) * Math.PI * 2;
+              ctx.beginPath();
+              ctx.moveTo(cx, cy);
+              ctx.lineTo(cx + Math.cos(a) * H * 0.34, cy + Math.sin(a) * H * 0.34);
+              ctx.stroke();
+            }
+          }
+        }
+      });
+    },
+  };
+}
+
+/** Un marteau en unités du monde, manche le long de +y depuis la main, tête en haut. */
+function hammerProp(THREE: ThreeModule): T.Group {
+  const g = new THREE.Group();
+  const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 1.2, 12), new THREE.MeshStandardMaterial({ color: 0x8a5a33, roughness: 0.6 }));
+  handle.position.y = 0.45;
+  const grip = new THREE.Mesh(new THREE.CapsuleGeometry(0.085, 0.3, 4, 12), new THREE.MeshStandardMaterial({ color: 0xe90464, roughness: 0.7 }));
+  grip.position.y = 0.05;
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.26, 0.26), new THREE.MeshStandardMaterial({ color: 0xc3c7d1, metalness: 0.85, roughness: 0.28 }));
+  head.position.y = 1.08;
+  g.add(handle, grip, head);
+  return g;
+}
+
+/** Des étoiles qui tournent autour de la tête (étourdie). */
+function dizzyStars(THREE: ThreeModule, parent: T.Object3D, count = 5): { update(time: number, on: number): void } {
+  const mat = new THREE.MeshStandardMaterial({ color: 0xffd54a, emissive: 0xffb000, emissiveIntensity: 0.8 });
+  const stars = Array.from({ length: count }, () => {
+    const s = new THREE.Mesh(new THREE.OctahedronGeometry(0.16), mat);
+    parent.add(s);
+    return s;
+  });
+  return {
+    update(time, on) {
+      stars.forEach((s, i) => {
+        const a = time * 3 + (i / count) * Math.PI * 2;
+        s.position.set(Math.cos(a) * 1.9, 6 + Math.sin(a * 2) * 0.12, Math.sin(a) * 1.2);
+        s.rotation.set(time * 2, time * 3, 0);
+        s.scale.setScalar(size(on));
+      });
+    },
+  };
+}
+
+// ---------------------------------------------------------------- 13 · Le bouvier qui aboie devant la bonne porte
+/**
+ * Une rangée de portes (la maison).
+ * 0. zone.js: à chaque bruit, elle fait le tour de toute la maison, porte après porte, épuisée.
+ * 1. Signaux: le bouvier aboie devant LA bonne porte; elle y va directement, détendue.
+ */
+function watchdog(): StageScript {
+  const doorsX = [-6.4, -3.2, 0, 3.2, 6.4];
+  const TARGET = 3;
+  const SCALE = 0.6;
+  let leaves: T.Group[];
+  let glows: T.MeshStandardMaterial[];
+  let dog: T.Group;
+  let ears: T.Mesh[];
+  let rings: T.Mesh[];
+  let sweat: ReturnType<typeof sweatDrops>;
+  let shadow: T.Mesh;
+  let lastX = doorsX[0];
+  let fromX = NaN;
+  return {
+    setup(rig) {
+      const { THREE, scene } = rig;
+      rig.camera.position.set(0, 0.4, 11.5);
+      const dark = new THREE.MeshStandardMaterial({ color: 0x2b2838, roughness: 0.5 });
+      leaves = [];
+      glows = [];
+      for (const x of doorsX) {
+        const door = new THREE.Group();
+        const left = new THREE.Mesh(new THREE.BoxGeometry(0.22, 4, 0.3), dark);
+        left.position.set(-1.12, 2, 0);
+        const right = left.clone();
+        right.position.x = 1.12;
+        const top = new THREE.Mesh(new THREE.BoxGeometry(2.46, 0.22, 0.3), dark);
+        top.position.y = 4.05;
+        const glow = new THREE.MeshStandardMaterial({ color: 0x3b1660, emissive: 0x8514f5, emissiveIntensity: 0.15, roughness: 0.6 });
+        const leaf = new THREE.Mesh(new THREE.BoxGeometry(2, 3.9, 0.08), glow);
+        leaf.position.set(1, 1.95, 0);
+        const knob = new THREE.Mesh(new THREE.SphereGeometry(0.08, 12, 8), new THREE.MeshStandardMaterial({ color: 0xd4a24a, metalness: 0.8 }));
+        knob.position.set(1.75, 1.9, 0.08);
+        const hinge = new THREE.Group(); // le battant tourne autour de son côté gauche
+        hinge.position.set(-1, 0, 0);
+        hinge.add(leaf, knob);
+        door.add(left, right, top, hinge);
+        door.position.set(x, FLOOR_Y, -1.6);
+        scene.add(door);
+        leaves.push(hinge);
+        glows.push(glow);
+      }
+      // Le bouvier, devant la bonne porte (tête seule, comme s'il était couché).
+      const head = buildDogHead(THREE);
+      dog = head.head;
+      ears = head.ears;
+      dog.scale.setScalar(0.001);
+      dog.position.set(doorsX[TARGET] + 1.9, FLOOR_Y + 1.05, 1.2);
+      dog.rotation.y = -0.6;
+      scene.add(dog);
+      // Une lumière chaude sur le chien: son poil gris charbon reste lisible sur fond sombre.
+      const spot = new THREE.PointLight(0xffe2b0, 14, 6);
+      spot.position.set(dog.position.x + 0.5, dog.position.y + 1.5, 3);
+      scene.add(spot);
+      rings = [0, 1, 2].map(() => {
+        const ring = new THREE.Mesh(
+          new THREE.TorusGeometry(0.4, 0.04, 8, 32),
+          new THREE.MeshBasicMaterial({ color: 0xffd54a, transparent: true, opacity: 0 }),
+        );
+        ring.position.set(dog.position.x - 1.1, dog.position.y + 0.1, 1.8);
+        ring.rotation.y = -0.5;
+        scene.add(ring);
+        return ring;
+      });
+      sweat = sweatDrops(THREE, rig.pivot);
+      shadow = floorShadow(THREE, scene, 0);
+    },
+    update(rig, time, _dt, beat, t) {
+      stand(rig, lastX, 0);
+      rig.pivot.position.z = 0.9;
+      rig.pivot.scale.setScalar(SCALE);
+      let expr: Expression = NEUTRAL_FACE;
+      leaves.forEach((l) => (l.rotation.y = 0));
+      glows.forEach((g) => (g.emissiveIntensity = 0.15));
+      if (beat === 0) {
+        fromX = NaN;
+        // Le tour de la maison: porte après porte, aller-retour, sans fin.
+        const per = 1.3;
+        const seg = Math.floor(t / per);
+        const frac = t / per - seg;
+        const idx = (n: number) => 4 - Math.abs(4 - (n % 8));
+        const a = idx(seg);
+        const b = idx(seg + 1);
+        const k = clamp01(frac / 0.55);
+        rig.pivot.position.x = lerp(doorsX[a], doorsX[b], ease(k));
+        rig.pivot.position.y += walkCycle(rig, t, frac < 0.55 ? Math.sin(Math.PI * k) : 0);
+        rig.pivot.rotation.y = frac < 0.55 ? (b > a ? 0.5 : -0.5) : 0;
+        if (frac >= 0.55) {
+          // Elle ouvre la porte, jette un œil, referme.
+          const p = (frac - 0.55) / 0.45;
+          leaves[b].rotation.y = -Math.sin(Math.PI * p) * 1.2;
+          rig.body.rotation.x = Math.sin(Math.PI * p) * 0.12;
+          rig.uniforms.uArmB.value = 0.6 * Math.sin(Math.PI * p);
+        }
+        const tired = clamp01(t / 6);
+        expr = lerpExpression(FOCUSED, lerpExpression(TIRED, STRAIN, 0.4), tired);
+        sweat.update(t > 2 ? (t % 1.3) : -1, t > 2 ? 1 : 0, time);
+        dog.scale.setScalar(0.001);
+        rings.forEach((r) => ((r.material as T.MeshBasicMaterial).opacity = 0));
+      } else {
+        // Le chien aboie devant la bonne porte; elle y va directement.
+        if (Number.isNaN(fromX)) fromX = lastX;
+        const target = doorsX[TARGET] - 1.4;
+        walkTo(rig, t, 0.6, 1.9, fromX, target);
+        rig.pivot.rotation.y = t < 1.9 ? Math.sign(target - fromX) * 0.4 : 0.15;
+        dog.scale.setScalar(size(0.48 * pop(t / 0.5)));
+        ears.forEach((e) => (e.rotation.x = 0.2 + Math.sin(time * 9 + (e.userData['side'] as number)) * 0.15));
+        const bark = (time * 1.6) % 1;
+        dog.rotation.x = -0.15 * Math.max(0, Math.sin(bark * Math.PI * 2));
+        rings.forEach((r, i) => {
+          const p = (bark + i / 3) % 1;
+          r.scale.setScalar(0.4 + p * 2.2);
+          (r.material as T.MeshBasicMaterial).opacity = (1 - p) * 0.8;
+        });
+        glows[TARGET].emissiveIntensity = 0.5 + 0.6 * Math.max(0, Math.sin(time * 6));
+        if (t > 1.9) {
+          leaves[TARGET].rotation.y = -ease((t - 1.9) / 0.5) * 1.1;
+          rig.uniforms.uArmB.value = lerp(0.1, 0.7, ease((t - 1.9) / 0.4));
+        }
+        expr = t < 1.9 ? gaze(HAPPY, 1.4, -0.4) : HAPPY;
+        sweat.update(-1, 0, time);
+      }
+      lastX = rig.pivot.position.x;
+      shadow.position.set(rig.pivot.position.x, FLOOR_Y - 0.02, rig.pivot.position.z);
+      shadow.scale.set(SCALE, 1, SCALE);
+      look(rig, expr);
+    },
+  };
+}
+
+// ---------------------------------------------------------------- 15 · Une ligne
+/**
+ * Le tableau counter.ts et un écran qui affiche le compteur.
+ * 0. `count = 0` + setTimeout: le minuteur tourne, mais l'écran reste gelé sur 0.
+ * 1. Elle tape sur la ligne au marteau: `count = signal(0)`, l'écran dégèle et compte.
+ */
+function oneLine(): StageScript {
+  let board: Sign;
+  let screen: Monitor;
+  let clockHand: T.Mesh;
+  let held: ReturnType<typeof hand>;
+  let marks: ReturnType<typeof questionMarks>;
+  let fixedShown = -1;
+  const STRIKE = 0.75;
+  const before = ['count = 0;', 'setTimeout(() => this.count++, 500);'];
+  const after = ['count = signal(0);', 'setTimeout(() => this.count.update(c => c + 1), 500);'];
+  const drawBoard = (lines: string[], hot: boolean) => (ctx: CanvasRenderingContext2D, W: number, H: number) => {
+    roundRect(ctx, 0, 0, W, H, 36);
+    ctx.fillStyle = '#0b0a10';
+    ctx.fill();
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = hot ? '#4be3a0' : '#2c2838';
+    ctx.stroke();
+    ctx.font = `500 40px ${MONO}`;
+    ctx.fillStyle = '#a39fb3';
+    ctx.fillText('counter.ts', 44, 74);
+    lines.forEach((l, i) => {
+      fitFont(ctx, l, 500, 52, MONO, W - 88);
+      ctx.fillStyle = hot ? (i === 0 ? '#4be3a0' : '#eeeaf7') : '#eeeaf7';
+      ctx.fillText(l, 44, 170 + i * 90);
+    });
+  };
+  return {
+    setup(rig) {
+      const { THREE, scene } = rig;
+      rig.camera.position.set(0, 0.3, 11);
+      board = sign(THREE, { w: 8, h: 3.2, draw: drawBoard(before, false) });
+      board.position.set(-3.7, 1.4, -0.6);
+      scene.add(board);
+      screen = monitor(THREE, 2.2, 1.5);
+      screen.group.position.set(-5.4, FLOOR_Y + screen.lift, 0);
+      scene.add(screen.group);
+      // Le minuteur (setTimeout): un cadran dont l'aiguille tourne.
+      const clock = new THREE.Group();
+      const face = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.12, 32), new THREE.MeshStandardMaterial({ color: 0xf7f2fb }));
+      face.rotation.x = Math.PI / 2;
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.06, 8, 32), new THREE.MeshStandardMaterial({ color: 0xff4d6d }));
+      clockHand = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.42, 0.04), new THREE.MeshStandardMaterial({ color: 0x2b2838 }));
+      clockHand.geometry.translate(0, 0.18, 0);
+      clockHand.position.z = 0.09;
+      clock.add(face, rim, clockHand);
+      clock.position.set(-2.4, FLOOR_Y + 1.1, 0.4);
+      scene.add(clock);
+      held = hand(rig, 'A');
+      const hammer = hammerProp(THREE);
+      hammer.rotation.z = 0.98; // dans le prolongement du bras levé
+      held.holder.add(hammer);
+      marks = questionMarks(THREE, scene, 3.4);
+      floorShadow(THREE, scene, 3.6).scale.set(0.9, 1, 1);
+    },
+    update(rig, time, _dt, beat, t) {
+      stand(rig, 3.6, -0.4);
+      clockHand.rotation.z = -((time % 0.5) / 0.5) * Math.PI * 2;
+      let expr: Expression = gaze(CURIOUS, -1.6, -0.6);
+      if (beat === 0) {
+        // L'écran reste gelé à 0: elle tape du pied, perplexe.
+        screen.show('0', true);
+        if (fixedShown !== 0) {
+          fixedShown = 0;
+          board.redraw(drawBoard(before, false));
+        }
+        rig.uniforms.uLegs.value.set(0, Math.max(0, Math.sin(time * 9)) * 0.25);
+        rig.uniforms.uArmA.value = -0.05;
+        marks.update(t - 1.2, 0);
+      } else {
+        // On arme (bras en l'air), on frappe la ligne, le code change, l'écran se remet à compter.
+        marks.update(-1, 1);
+        if (t < STRIKE - 0.15) rig.uniforms.uArmA.value = lerp(-0.05, -1.25, ease(t / (STRIKE - 0.15)));
+        else if (t < STRIKE) rig.uniforms.uArmA.value = lerp(-1.25, -0.25, ((t - STRIKE + 0.15) / 0.15) ** 2);
+        else rig.uniforms.uArmA.value = -0.25 - Math.sin(Math.PI * clamp01((t - STRIKE) / 0.3)) * 0.15;
+        const hit = t >= STRIKE;
+        const since = t - STRIKE;
+        if (hit && fixedShown !== 1) {
+          fixedShown = 1;
+          board.redraw(drawBoard(after, true));
+        }
+        board.scale.setScalar(hit && since < 0.3 ? 1 + 0.03 * Math.exp(-since * 10) * Math.cos(since * 40) : 1);
+        screen.show(hit ? String(1 + Math.floor(since / 0.5)) : '0', !hit);
+        expr = hit ? (since < 0.5 ? lerpExpression(HAPPY, BONK, Math.exp(-since * 5)) : gaze(HAPPY, -1.4, -0.6)) : gaze(FOCUSED, -1.6, 0);
+      }
+      held.sync(false);
+      look(rig, expr);
+    },
+  };
+}
+
+// ---------------------------------------------------------------- 16 · Les pièges
+/**
+ * Un piège par étape:
+ * 1. Muter un objet dans un signal: la boîte change, mais la cloche ne sonne pas.
+ * 2. Un effect qui écrit un signal: elle se court après en rond, étourdie.
+ * 3. Un champ modifié en async: le +1 rebondit sur l'écran gelé; elle toque à la vitre.
+ * 4. Une lib qui comptait sur zone.js: elle décolle l'étiquette zone.js, la caisse s'effondre.
+ */
+function traps(): StageScript {
+  let bubble: T.Group;
+  let box: T.Mesh;
+  let boxMat: T.MeshStandardMaterial;
+  let loop: T.Mesh;
+  let stars: ReturnType<typeof dizzyStars>;
+  let screen: Monitor;
+  let plus: Sign;
+  let crate: { planks: T.Mesh[]; label: Sign; sticker: Sign };
+  let falls: Falling[] | undefined;
+  let stickerFall: Falling | undefined;
+  let marks: ReturnType<typeof questionMarks>;
+  const LEFT = -3.6;
+  return {
+    setup(rig) {
+      const { THREE, scene } = rig;
+      // 1. Bulle de signal (verre vert), boîte « { } » dedans, cloche au-dessus.
+      bubble = new THREE.Group();
+      const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.7, 0.8, 24), new THREE.MeshStandardMaterial({ color: 0x2b2838 }));
+      pedestal.position.y = 0.4;
+      const glass = new THREE.Mesh(
+        new THREE.SphereGeometry(1.25, 32, 24),
+        new THREE.MeshStandardMaterial({ color: 0x4be3a0, emissive: 0x1f7a52, emissiveIntensity: 0.3, transparent: true, opacity: 0.22, depthWrite: false }),
+      );
+      glass.position.y = 2.05;
+      boxMat = new THREE.MeshStandardMaterial({ color: 0x6f8cff, roughness: 0.4 });
+      box = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.9, 0.9), boxMat);
+      box.position.y = 2.05;
+      const braces = pill(THREE, '{ }', '#ffffff', 0.8, 0.5);
+      braces.position.set(0, 0, 0.46);
+      box.add(braces);
+      const bell = new THREE.Group();
+      const gold = new THREE.MeshStandardMaterial({ color: 0xd4a24a, metalness: 0.8, roughness: 0.3 });
+      const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.45, 0.6, 24, 1, true), gold);
+      const clapper = new THREE.Mesh(new THREE.SphereGeometry(0.1, 12, 8), gold);
+      clapper.position.y = -0.32;
+      bell.add(cup, clapper);
+      bell.position.y = 3.75;
+      bubble.add(pedestal, glass, box, bell);
+      bubble.position.set(LEFT, FLOOR_Y, 0);
+      scene.add(bubble);
+
+      // 2. La boucle: un anneau-flèche au sol, et des étoiles autour de la tête.
+      loop = new THREE.Mesh(
+        new THREE.TorusGeometry(2.4, 0.09, 10, 64, Math.PI * 1.75),
+        new THREE.MeshStandardMaterial({ color: 0x4be3a0, emissive: 0x1f7a52, emissiveIntensity: 0.5 }),
+      );
+      loop.rotation.x = -Math.PI / 2;
+      loop.position.set(0, FLOOR_Y + 0.05, 0);
+      scene.add(loop);
+      stars = dizzyStars(THREE, rig.pivot);
+
+      // 3. Écran gelé et « +1 » qui rebondit dessus.
+      screen = monitor(THREE, 2.4, 1.6);
+      screen.group.position.set(LEFT, FLOOR_Y + screen.lift, 0);
+      scene.add(screen.group);
+      plus = pill(THREE, '+1', '#ff4d6d', 1, 0.6);
+      scene.add(plus);
+
+      // 4. La vieille caisse « old-lib » en six planches, avec l'étiquette zone.js.
+      const wood = new THREE.MeshStandardMaterial({ color: 0x9a6a3c, roughness: 0.8 });
+      const W = 2.6;
+      const H = 2.2;
+      const D = 1.8;
+      const planks = [
+        { s: [W, H, 0.1], p: [0, H / 2, D / 2] },
+        { s: [W, H, 0.1], p: [0, H / 2, -D / 2] },
+        { s: [0.1, H, D], p: [-W / 2, H / 2, 0] },
+        { s: [0.1, H, D], p: [W / 2, H / 2, 0] },
+        { s: [W, 0.1, D], p: [0, H, 0] },
+        { s: [W, 0.1, D], p: [0, 0.05, 0] },
+      ].map(({ s, p }) => {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(s[0], s[1], s[2]), wood);
+        m.userData['home'] = new THREE.Vector3(LEFT + p[0], FLOOR_Y + p[1], p[2]);
+        scene.add(m);
+        return m;
+      });
+      const label = sign(THREE, {
+        w: 2,
+        h: 0.8,
+        draw(ctx, w, h) {
+          ctx.fillStyle = '#f7f2e6';
+          ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = '#5b5670';
+          ctx.font = `700 ${Math.round(h * 0.5)}px ${MONO}`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('old-lib', w / 2, h / 2);
+        },
+      });
+      planks[0].add(label);
+      label.position.z = 0.06;
+      const sticker = pill(THREE, 'zone.js', '#6f8cff', 1.7, 0.55);
+      scene.add(sticker);
+      crate = { planks, label, sticker };
+      marks = questionMarks(THREE, scene, 2.4);
+      floorShadow(THREE, scene, 2.4).scale.set(0.9, 1, 1);
+    },
+    update(rig, time, dt, beat, t) {
+      stand(rig, 2.4, -0.35);
+      const step = Math.min(dt, 0.05);
+      let expr: Expression = gaze(CURIOUS, -1.6, 0);
+      const show = (k: number) => size(pop(k));
+
+      // 1. La bulle.
+      bubble.visible = beat === 1;
+      if (beat === 1) {
+        bubble.scale.setScalar(show(t / 0.5));
+        const poke = Math.sin(Math.PI * clamp01((t - 0.9) / 0.6));
+        rig.uniforms.uArmA.value = 0.35 * poke - 0.05; // elle tend la main vers la bulle
+        const mutated = t > 1.25;
+        boxMat.color.setHex(mutated ? 0xf637e3 : 0x6f8cff);
+        box.rotation.y = mutated ? Math.sin((t - 1.25) * 10) * 0.25 * Math.exp(-(t - 1.25) * 3) : 0;
+        marks.update(t - 1.9, 0);
+        if (t > 1.9) expr = gaze(CURIOUS, -1.4, 1);
+      }
+
+      // 2. Elle se court après en rond.
+      loop.visible = beat === 2;
+      if (beat === 2) {
+        const spin = time * 5;
+        rig.pivot.position.x = Math.cos(spin) * 0.9;
+        rig.pivot.position.z = Math.sin(spin) * 0.5;
+        rig.pivot.rotation.y = -spin;
+        rig.pivot.position.y += walkCycle(rig, time, 1);
+        loop.rotation.z = -time * 3;
+        loop.scale.setScalar(show(t / 0.5));
+        expr = SQUEEZED;
+      }
+      stars.update(time, beat === 2 ? clamp01(t / 0.5) : 0);
+
+      // 3. Le +1 rebondit sur l'écran gelé; elle toque à la vitre.
+      screen.group.visible = beat === 3;
+      plus.visible = beat === 3;
+      if (beat === 3) {
+        screen.show('0', true);
+        screen.group.scale.setScalar(show(t / 0.5));
+        const cycle = (t % 1.6) / 1.6;
+        const x = lerp(LEFT + 3, LEFT + 0.9, Math.min(cycle * 2, 1));
+        const bounce = cycle > 0.5 ? (cycle - 0.5) * 2 : 0;
+        plus.position.set(x + bounce * 1.5, FLOOR_Y + screen.lift + 1.4 - bounce * bounce * 2.5 + Math.sin(Math.PI * Math.min(cycle * 2, 1)) * 0.6, 0.6);
+        plus.rotation.z = bounce * 3;
+        rig.uniforms.uArmA.value = 0.15 + Math.max(0, Math.sin(time * 10)) * 0.2 * (t > 1 ? 1 : 0); // toc toc
+        expr = gaze(CURIOUS, -1.6, 0);
+      }
+
+      // 4. L'étiquette arrachée, la caisse qui s'effondre.
+      const crateOn = beat === 4;
+      crate.planks.forEach((m) => (m.visible = crateOn));
+      crate.sticker.visible = crateOn;
+      if (crateOn) {
+        if (t < 1.4) {
+          falls = undefined;
+          crate.planks.forEach((m) => {
+            m.position.copy(m.userData['home'] as T.Vector3);
+            m.rotation.set(0, 0, 0);
+          });
+        } else {
+          falls ??= crate.planks.map((_, i) => ({
+            vx: (i % 2 ? 1 : -1) * (0.8 + i * 0.25),
+            vy: 1 + i * 0.3,
+            spin: (i % 2 ? -1 : 1) * (2 + i),
+            bottom: 0.08,
+            resting: false,
+          }));
+          crate.planks.forEach((m, i) => fall(m, falls![i], step));
+        }
+        // L'étiquette: collée, puis arrachée (elle part vers la mascotte) et tombe.
+        if (t < 0.9) {
+          stickerFall = undefined;
+          crate.sticker.position.set(LEFT + 0.7, FLOOR_Y + 2.0, 0.95);
+          crate.sticker.rotation.set(0, 0, 0.2);
+        } else {
+          stickerFall ??= { vx: 3, vy: 3, spin: -5, bottom: 0.2, resting: false };
+          fall(crate.sticker, stickerFall, step);
+        }
+        rig.uniforms.uArmA.value = 0.4 * Math.sin(Math.PI * clamp01((t - 0.5) / 0.6)) - 0.05;
+        expr = t < 1.4 ? gaze(FOCUSED, -1.6, 0) : t < 2.2 ? lerpExpression(BONK, IDEA, ease((t - 1.4) / 0.8)) : gaze(IDEA, -1.4, -0.6);
+      }
+      if (beat !== 1) marks.update(-1, 1);
+      look(rig, expr);
+    },
+  };
 }
