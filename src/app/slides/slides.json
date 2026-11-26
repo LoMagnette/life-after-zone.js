@@ -256,7 +256,6 @@
   {
     "id": "selectorless",
     "kind": "code",
-    "title": "Selectorless",
     "file": "preview — la syntaxe peut bouger",
     "code": [
       "<app-dog [dog]=\"d\" />",
@@ -264,29 +263,25 @@
       "// devient",
       "<DogCard [dog]=\"d\" />"
     ],
-    "notes": "ATTENTION: vérifier l'état exact (preview / stable) et la syntaxe avant le talk, mes sources sont contradictoires. Le principe: le template référence la classe, pas une chaîne."
+    "stage": "selectorless",
+    "beats": 1,
+    "notes": "À l'écran avant: Selectorless (à droite: elle décolle l'étiquette <app-dog>, dessous: DogCard). ATTENTION: vérifier l'état exact (preview / stable) et la syntaxe avant le talk, mes sources sont contradictoires. Le principe: le template référence la classe, pas une chaîne."
   },
   {
     "id": "mutations",
-    "kind": "bullets",
-    "title": "Mutations",
-    "items": [
-      "resource lit",
-      "Et pour écrire ?",
-      "Pas d’API officielle, pour l’instant"
-    ],
-    "notes": "Ne rien promettre. Je n'ai pas trouvé de RFC officielle au moment de préparer, à revérifier. Probably don't put it in production tomorrow. Pistes existantes: HttpClient + signal à la main, NgRx Toolkit, TanStack Query. L'idée: un état pending/error/value pour une écriture."
+    "kind": "stage",
+    "stage": "mutations",
+    "beats": 2,
+    "alt": "Mutations",
+    "notes": "À l'écran avant: Mutations: resource lit · Et pour écrire ? · Pas d’API officielle, pour l’instant (à l'arrivée: le livre resource; étape 1: le crayon et les ?; étape 2: la barrière et la longue-vue). Ne rien promettre. Je n'ai pas trouvé de RFC officielle au moment de préparer, à revérifier. Probably don't put it in production tomorrow. Pistes existantes: HttpClient + signal à la main, NgRx Toolkit, TanStack Query. L'idée: un état pending/error/value pour une écriture."
   },
   {
     "id": "three",
-    "kind": "bullets",
-    "title": "Trois choses",
-    "items": [
-      "Dire à Angular quand ça change",
-      "Les signaux d’abord",
-      "Migrer par petites étapes"
-    ],
-    "notes": "Trois, seulement trois. Puis: allez tester, amusez-vous."
+    "kind": "stage",
+    "stage": "three",
+    "beats": 3,
+    "alt": "Trois choses",
+    "notes": "À l'écran avant: Trois choses: Dire à Angular quand ça change · Les signaux d’abord · Migrer par petites étapes (une carte par étape: la cloche, le signal, les marches). Trois, seulement trois. Puis: allez tester, amusez-vous."
   },
   {
     "id": "end",
@@ -294,6 +289,7 @@
     "title": "Merci !",
     "subtitle": "Allez tester, amusez-vous",
     "meta": "github.com/LoMagnette · @LoMagnette",
-    "notes": "Lien du repo (une étape par commit). Questions. Donner du feedback, pas seulement à moi, à tous les speakers."
+    "notes": "Lien du repo (une étape par commit). Questions. Donner du feedback, pas seulement à moi, à tous les speakers.",
+    "stage": "finale"
   }
 ]

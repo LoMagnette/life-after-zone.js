@@ -929,7 +929,7 @@ export function mascotScene(
 }
 
 /** Un « ? » en volume: un tube le long du crochet, deux bouts arrondis et un point. */
-function questionMarkMesh(THREE: ThreeModule, material: T.Material): T.Group {
+export function questionMarkMesh(THREE: ThreeModule, material: T.Material): T.Group {
   const V = (x: number, y: number) => new THREE.Vector3(x, y, 0);
   const curve = new THREE.CatmullRomCurve3([
     V(-0.42, 0.4), V(-0.32, 0.7), V(0, 0.84), V(0.33, 0.72), V(0.43, 0.45),

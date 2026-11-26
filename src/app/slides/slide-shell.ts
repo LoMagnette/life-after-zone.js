@@ -21,7 +21,11 @@ function pseudo(i: number, k: number): number {
         @if (slide(); as s) {
           @switch (s.kind) {
             @case ('title') {
-              <app-three-scene class="bg" scene="mascot" />
+              @if (s.stage) {
+                <app-three-scene class="bg" scene="stage" [stage]="s.stage" aria-hidden="true" />
+              } @else {
+                <app-three-scene class="bg" scene="mascot" />
+              }
               <section class="slide title">
                 <h1>{{ s.title }}</h1>
                 <p class="subtitle">{{ s.subtitle }}</p>

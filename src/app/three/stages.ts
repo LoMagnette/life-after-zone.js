@@ -14,8 +14,10 @@ import {
   type StageRig,
   type StageScript,
   buildDogHead,
+  buildMicroscope,
   floorShadow,
   lerpExpression,
+  questionMarkMesh,
   questionMarks,
   sweatDrops,
 } from './scenes';
@@ -45,6 +47,10 @@ export const STAGES: Record<string, () => StageScript> = {
   form: formStage,
   stairs,
   hybrid,
+  selectorless,
+  mutations,
+  three: threeThings,
+  finale,
 };
 
 type ThreeModule = typeof import('three');
@@ -1702,12 +1708,13 @@ function formStage(): StageScript {
       const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 0.08, 32), metal);
       plate.position.y = 0.42;
       display = sign(THREE, { w: 1.6, h: 0.6, draw: () => undefined });
-      display.position.set(0, 0.2, 0.71);
+      display.position.set(0, 0.2, 0.72);
+      display.scale.setScalar(1.15);
       scale.add(base, plate, display);
       scale.position.set(6.3, FLOOR_Y, 0.6);
       scene.add(scale);
       dog = buildDogHead(THREE).head;
-      dog.position.set(6.3, FLOOR_Y + 1.1, 0.6);
+      dog.position.set(6.3, FLOOR_Y + 1.1, -0.3);
       dog.rotation.y = -0.3;
       scene.add(dog);
       const light = new THREE.PointLight(0xffe2b0, 10, 6);
@@ -1758,7 +1765,7 @@ function formStage(): StageScript {
       }
       // Le chiot grandit jusqu'à 35 kg.
       const grow = ok ? pop(t / 0.7) : 0;
-      dog.scale.setScalar(lerp(0.22, 0.4, grow));
+      dog.scale.setScalar(lerp(0.22, 0.34, grow));
       dog.position.y = FLOOR_Y + lerp(0.95, 1.25, grow);
       badge.scale.setScalar(size(pop((ok ? t - 0.6 : t - 0.3) / 0.5)));
       let expr: Expression;
@@ -1975,6 +1982,383 @@ function hybrid(): StageScript {
       }
       held.sync(false);
       look(rig, expr);
+    },
+  };
+}
+
+// ---------------------------------------------------------------- 25 · Selectorless (à côté du code)
+/**
+ * Une boîte avec l'étiquette « <app-dog> ».
+ * 1. Elle décolle l'étiquette: dessous, le nom de la classe, « DogCard ».
+ */
+function selectorless(): StageScript {
+  let sticker: Sign;
+  let stickerFall: Falling | undefined;
+  let classTag: Sign;
+  const BOX = { x: 7.2, w: 2.4, h: 2 };
+  return {
+    setup(rig) {
+      const { THREE, scene } = rig;
+      rig.camera.position.set(0, 0.3, 12.5);
+      const box = new THREE.Mesh(new THREE.BoxGeometry(BOX.w, BOX.h, 1.8), new THREE.MeshStandardMaterial({ color: 0xb98a56, roughness: 0.85 }));
+      box.position.set(BOX.x, FLOOR_Y + BOX.h / 2, 0);
+      scene.add(box);
+      classTag = pill(THREE, 'DogCard', '#f637e3', 2.2, 0.7);
+      classTag.position.set(BOX.x, FLOOR_Y + BOX.h * 0.55, 0.92);
+      scene.add(classTag);
+      sticker = sign(THREE, {
+        w: 2.3,
+        h: 0.8,
+        draw(ctx, W, H) {
+          roundRect(ctx, 4, 4, W - 8, H - 8, 16);
+          ctx.fillStyle = '#f7f2e6';
+          ctx.fill();
+          ctx.fillStyle = '#5b5670';
+          fitFont(ctx, '<app-dog>', 600, Math.round(H * 0.5), MONO, W - 40);
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('<app-dog>', W / 2, H / 2 + 2);
+        },
+      });
+      scene.add(sticker);
+      floorShadow(THREE, scene, 3.4).scale.set(0.9, 1, 1);
+    },
+    update(rig, time, dt, beat, t) {
+      stand(rig, 3.4, 0.45);
+      let expr: Expression = gaze(CURIOUS, 1.6, -0.6);
+      const peel = beat >= 1 ? clamp01((t - 0.4) / 0.4) : 0;
+      if (beat === 0 || t < 0.8) {
+        stickerFall = undefined;
+        // Collée sur la boîte; au début de l'étape 1, un coin se soulève.
+        sticker.position.set(BOX.x - peel * 0.3, FLOOR_Y + BOX.h * 0.55 + peel * 0.25, 0.95 + peel * 0.2);
+        sticker.rotation.set(0, 0, peel * 0.35);
+      } else {
+        stickerFall ??= { vx: -2.2, vy: 2.6, spin: 4, bottom: 0.3, resting: false };
+        fall(sticker, stickerFall, Math.min(dt, 0.05));
+      }
+      if (beat >= 1) {
+        rig.uniforms.uArmB.value = 0.3 + 0.6 * Math.sin(Math.PI * clamp01(t / 0.9)); // elle tire l'étiquette
+        expr = t < 0.8 ? gaze(FOCUSED, 1.6, -0.6) : gaze(lerpExpression(IDEA, HAPPY, ease((t - 1.3) / 0.6)), 1.5, -0.4);
+        classTag.scale.setScalar(1 + (t > 0.8 && t < 1.4 ? 0.12 * Math.sin(((t - 0.8) / 0.6) * Math.PI) : 0));
+      }
+      rig.pivot.position.y += Math.sin(time * 1.3) * 0.02;
+      look(rig, expr);
+    },
+  };
+}
+
+// ---------------------------------------------------------------- 26 · Mutations
+/**
+ * 0. resource lit: elle lit un livre « resource », ravie.
+ * 1. Et pour écrire?: un crayon dans la main, des « ? » autour d'elle.
+ * 2. Pas d'API officielle, pour l'instant: une barrière de chantier; elle regarde l'horizon à la longue-vue.
+ */
+function mutations(): StageScript {
+  let book: T.Group;
+  let pencil: T.Group;
+  let scope: Prop;
+  let barrier: T.Group;
+  let heldB: ReturnType<typeof hand>;
+  let heldA: ReturnType<typeof hand>;
+  let marks: ReturnType<typeof questionMarks>;
+  return {
+    setup(rig) {
+      const { THREE, scene } = rig;
+      rig.camera.position.set(0, 0.3, 11);
+      heldB = hand(rig, 'B');
+      heldA = hand(rig, 'A');
+      // Le livre ouvert « resource ».
+      book = new THREE.Group();
+      const cover = new THREE.MeshStandardMaterial({ color: 0x6f8cff, roughness: 0.6 });
+      for (const side of [-1, 1]) {
+        const half = new THREE.Group();
+        const board = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.95, 0.04), cover);
+        board.position.x = side * 0.36;
+        const page = sign(THREE, {
+          w: 0.62,
+          h: 0.85,
+          lit: true,
+          draw(ctx, W, H) {
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, W, H);
+            ctx.fillStyle = '#c9c4d6';
+            for (let y = H * 0.25; y < H * 0.9; y += 12) ctx.fillRect(8, y, W - 16, 4);
+            if (side < 0) {
+              ctx.fillStyle = '#6f8cff';
+              fitFont(ctx, 'resource', 700, 22, MONO, W - 12);
+              ctx.fillText('resource', 6, H * 0.16);
+            }
+          },
+        });
+        page.position.set(side * 0.35, 0, 0.03);
+        half.add(board, page);
+        half.rotation.y = -side * 0.25;
+        book.add(half);
+      }
+      book.position.y = 0.55;
+      heldB.holder.add(book);
+      // Le crayon.
+      pencil = new THREE.Group();
+      const wood = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.9, 6), new THREE.MeshStandardMaterial({ color: 0xffd54a }));
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.18, 6), new THREE.MeshStandardMaterial({ color: 0xf1d3a8 }));
+      tip.position.y = -0.54;
+      tip.rotation.z = Math.PI;
+      const eraser = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.12, 12), new THREE.MeshStandardMaterial({ color: 0xff8fb8 }));
+      eraser.position.y = 0.51;
+      pencil.add(wood, tip, eraser);
+      pencil.position.y = 0.5;
+      pencil.rotation.z = 0.5;
+      heldA.holder.add(pencil);
+      // La longue-vue (même objet que l'ouverture du chapitre 7).
+      scope = chapterProp(THREE, 'telescope');
+      heldB.holder.add(scope.group);
+      // La barrière de chantier.
+      barrier = new THREE.Group();
+      const stripes = sign(THREE, {
+        w: 3.2,
+        h: 0.5,
+        lit: true,
+        draw(ctx, W, H) {
+          for (let x = -H; x < W + H; x += H) {
+            ctx.fillStyle = Math.round(x / H) % 2 ? '#ffffff' : '#ff4d6d';
+            ctx.beginPath();
+            ctx.moveTo(x, 0);
+            ctx.lineTo(x + H, 0);
+            ctx.lineTo(x + H * 2, H);
+            ctx.lineTo(x + H, H);
+            ctx.fill();
+          }
+        },
+      });
+      stripes.position.y = 1.3;
+      barrier.add(stripes);
+      for (const side of [-1, 1]) {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.5, 0.14), new THREE.MeshStandardMaterial({ color: 0x2b2838 }));
+        post.position.set(side * 1.3, 0.75, -0.05);
+        barrier.add(post);
+      }
+      const apiSign = pill(THREE, 'mutation()', '#a39fb3', 2.4, 0.6);
+      apiSign.position.set(0, 2.05, 0);
+      barrier.add(apiSign);
+      barrier.position.set(-4.4, FLOOR_Y, 0.4);
+      scene.add(barrier);
+      marks = questionMarks(THREE, scene, 1.2);
+      floorShadow(THREE, scene, 1.2).scale.set(0.9, 1, 1);
+    },
+    update(rig, time, _dt, beat, t) {
+      stand(rig, 1.2, 0.1);
+      let expr: Expression = HAPPY;
+      // 0: le livre (resource lit).
+      const reading = beat === 0;
+      book.scale.setScalar(size(reading ? pop(t / 0.5) : 0));
+      if (reading) {
+        rig.uniforms.uArmB.value = 0.95;
+        rig.body.rotation.x = 0.06;
+        expr = gaze(HAPPY, 1.2, 0.8);
+        book.rotation.y = Math.sin(time * 0.8) * 0.06;
+      }
+      // 1: le crayon et les « ? » (et pour écrire?).
+      const writing = beat === 1;
+      pencil.scale.setScalar(size(writing ? pop(t / 0.5) : 0));
+      marks.update(writing ? t - 0.3 : -1, writing ? 0 : 1);
+      if (writing) {
+        rig.uniforms.uArmA.value = -0.55 + Math.sin(time * 3) * 0.05; // le crayon contre la tempe
+        rig.uniforms.uArmB.value = 0.1;
+        rig.pivot.rotation.z = 0.08;
+        expr = gaze(CURIOUS, -0.6, 1.2);
+      }
+      // 2: la barrière et la longue-vue.
+      const horizon = beat === 2;
+      barrier.scale.setScalar(size(horizon ? pop(t / 0.5) : 0));
+      scope.group.scale.setScalar(size(horizon ? pop((t - 0.3) / 0.5) : 0));
+      scope.update(time);
+      if (horizon) {
+        rig.pivot.rotation.y = -0.35;
+        rig.uniforms.uArmB.value = 1.25;
+        rig.body.rotation.x = -0.06;
+        expr = gaze(CURIOUS, -1.4, 1);
+      }
+      heldA.sync();
+      heldB.sync();
+      look(rig, expr);
+    },
+  };
+}
+
+// ---------------------------------------------------------------- 27 · Trois choses
+/**
+ * Trois cartes, une par étape: 1 une cloche (dire à Angular quand ça change),
+ * 2 un signal (les signaux d'abord), 3 des marches (migrer par petites étapes).
+ */
+function threeThings(): StageScript {
+  let cards: Sign[];
+  const icons: Draw[] = [
+    // Une cloche qui sonne.
+    (ctx, W, H) => {
+      ctx.fillStyle = '#ffd54a';
+      ctx.beginPath();
+      ctx.moveTo(W * 0.3, H * 0.72);
+      ctx.quadraticCurveTo(W * 0.3, H * 0.3, W * 0.5, H * 0.28);
+      ctx.quadraticCurveTo(W * 0.7, H * 0.3, W * 0.7, H * 0.72);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillRect(W * 0.24, H * 0.7, W * 0.52, H * 0.05);
+      ctx.beginPath();
+      ctx.arc(W * 0.5, H * 0.8, W * 0.05, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#ffd54a';
+      ctx.lineWidth = 8;
+      for (const s of [-1, 1]) {
+        ctx.beginPath();
+        ctx.arc(W * 0.5, H * 0.5, W * 0.32, s < 0 ? Math.PI * 0.85 : -Math.PI * 0.15, s < 0 ? Math.PI * 1.15 : Math.PI * 0.15);
+        ctx.stroke();
+      }
+    },
+    // Un signal: un point vert et ses ondes.
+    (ctx, W, H) => {
+      ctx.fillStyle = '#4be3a0';
+      ctx.beginPath();
+      ctx.arc(W * 0.5, H * 0.55, W * 0.08, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#4be3a0';
+      ctx.lineWidth = 9;
+      for (const r of [0.18, 0.28, 0.38]) {
+        ctx.beginPath();
+        ctx.arc(W * 0.5, H * 0.55, W * r, -Math.PI * 0.8, -Math.PI * 0.2);
+        ctx.stroke();
+      }
+    },
+    // Des petites marches.
+    (ctx, W, H) => {
+      ctx.fillStyle = '#f637e3';
+      for (let i = 0; i < 4; i++) ctx.fillRect(W * (0.2 + i * 0.15), H * (0.75 - i * 0.12), W * 0.15, H * (0.12 + i * 0.12));
+    },
+  ];
+  return {
+    setup(rig) {
+      const { THREE, scene } = rig;
+      cards = icons.map((icon, i) => {
+        const card = sign(THREE, {
+          w: 2.6,
+          h: 3.2,
+          draw(ctx, W, H) {
+            roundRect(ctx, 6, 6, W - 12, H - 12, 40);
+            ctx.fillStyle = '#17151f';
+            ctx.fill();
+            ctx.lineWidth = 8;
+            ctx.strokeStyle = '#2c2838';
+            ctx.stroke();
+            ctx.fillStyle = '#f637e3';
+            ctx.font = `700 ${Math.round(H * 0.24)}px ${SANS}`;
+            ctx.textAlign = 'center';
+            ctx.fillText(String(i + 1), W / 2, H * 0.26);
+            ctx.save();
+            ctx.translate(0, H * 0.25);
+            icon(ctx, W, H * 0.72);
+            ctx.restore();
+          },
+        });
+        card.position.set(-6.2 + i * 3.1, 0.4, 0);
+        card.scale.setScalar(0.001);
+        scene.add(card);
+        return card;
+      });
+      floorShadow(THREE, scene, 4.6).scale.set(0.9, 1, 1);
+    },
+    update(rig, time, _dt, beat, t) {
+      stand(rig, 4.6, -0.35);
+      // Elle présente chaque carte d'un geste du bras (côté gauche, vers les cartes).
+      cards.forEach((c, i) => {
+        const shown = beat > i + 1 ? 1 : beat === i + 1 ? pop(t / 0.6) : 0;
+        c.scale.setScalar(size(shown));
+        c.position.y = 0.4 + (beat === i + 1 ? Math.sin(time * 2) * 0.06 : 0);
+        c.rotation.y = beat === i + 1 ? Math.sin(time * 1.2) * 0.08 : 0;
+      });
+      const presenting = beat >= 1 ? Math.sin(Math.PI * clamp01(t / 0.9)) : 0;
+      rig.uniforms.uArmA.value = 0.35 * presenting - 0.05;
+      rig.pivot.position.y += Math.sin(time * 1.3) * 0.02;
+      const lookAt = beat >= 1 ? -6.2 + (beat - 1) * 3.1 : 0;
+      look(rig, gaze(HAPPY, Math.max(-1.8, (lookAt - 4.6) * 0.25), 0.4));
+    },
+  };
+}
+
+// ---------------------------------------------------------------- 28 · Merci!
+/**
+ * La danse du titre, avec les lunettes de soleil et le cocktail; tous les accessoires du talk
+ * pleuvent autour d'elle (canne, moustache, lunettes du papy, marteau, microscope, « ? »).
+ */
+function finale(): StageScript {
+  let held: ReturnType<typeof hand>;
+  let rain: { obj: T.Object3D; f: Falling; at: number; x: number }[];
+  const PERIOD = 7;
+  return {
+    setup(rig) {
+      const { THREE, scene } = rig;
+      held = hand(rig, 'B');
+      held.holder.add(cocktail(THREE));
+      sunglasses(rig, 0xe90464);
+      const wood = new THREE.MeshStandardMaterial({ color: 0x7a4a26, roughness: 0.6 });
+      const gold = new THREE.MeshStandardMaterial({ color: 0xc9a04a, metalness: 0.8, roughness: 0.3 });
+      const white = new THREE.MeshStandardMaterial({ color: 0xf6f3ee, roughness: 0.95 });
+      const cane = new THREE.Group();
+      const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.6, 10), wood);
+      const crook = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.06, 8, 16, Math.PI), wood);
+      crook.position.set(0.18, 0.8, 0);
+      cane.add(stick, crook);
+      const mustache = new THREE.Group();
+      for (const side of [-1, 1]) {
+        for (let k = 0; k < 4; k++) {
+          const puff = new THREE.Mesh(new THREE.SphereGeometry(0.16 - k * 0.025, 12, 8), white);
+          puff.position.set(side * (0.08 + k * 0.17), -k * k * 0.02, 0);
+          mustache.add(puff);
+        }
+      }
+      const glasses = new THREE.Group();
+      for (const side of [-1, 1]) {
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.035, 8, 24), gold);
+        ring.position.x = side * 0.3;
+        glasses.add(ring);
+      }
+      const marks = new THREE.Group();
+      marks.add(questionMarkMesh(THREE, new THREE.MeshStandardMaterial({ color: 0xd60aff, emissive: 0xd60aff, emissiveIntensity: 0.2 })));
+      const scope = buildMicroscope(THREE).group;
+      scope.scale.setScalar(0.7);
+      const items: T.Object3D[] = [cane, mustache, glasses, hammerProp(THREE), scope, marks, cocktail(THREE)];
+      rain = items.map((obj, i) => {
+        scene.add(obj);
+        return { obj, f: { vx: 0, vy: 0, spin: 0, bottom: 0.2, resting: false }, at: i * (PERIOD / items.length), x: -0.5 + ((i * 3.7) % 8.6) };
+      });
+      floorShadow(THREE, scene, 4.6).scale.set(0.9, 1, 1);
+    },
+    update(rig, time, dt, _beat, t) {
+      // La danse du titre (118 bpm): rebond, déhanché, bras qui pompent, pas chassé.
+      stand(rig, 4.6, 0);
+      const beat = (time * 118) / 60;
+      const half = Math.sin(Math.PI * beat);
+      const hop = Math.abs(half);
+      rig.pivot.position.y = rig.baseY + hop * 0.22;
+      rig.body.scale.set(1 + (1 - hop) * 0.05, 1 - (1 - hop) * 0.07, 1 + (1 - hop) * 0.05);
+      rig.pivot.rotation.z = half * 0.1;
+      rig.pivot.rotation.y = -0.25 + Math.sin((Math.PI * beat) / 4) * 0.45;
+      rig.uniforms.uArmA.value = Math.sin(2 * Math.PI * beat) * 0.35;
+      rig.uniforms.uArmB.value = 0.7 + half * 0.35;
+      rig.uniforms.uLegs.value.set(Math.max(0, half), Math.max(0, -half));
+      held.sync();
+      look(rig, CHILL);
+      // La pluie d'accessoires: chacun tombe à son tour, rebondit, reste un moment, disparaît.
+      const step = Math.min(dt, 0.05);
+      for (const r of rain) {
+        const local = (t - r.at + PERIOD * 10) % PERIOD;
+        if (local < step * 1.5 || r.obj.userData['cycle'] === undefined) {
+          r.obj.userData['cycle'] = 1;
+          r.obj.position.set(r.x, 6, -0.5 + Math.random());
+          r.obj.rotation.set(0, Math.random() * 0.6 - 0.3, Math.random() * 2);
+          r.f = { vx: (Math.random() - 0.5) * 0.8, vy: 0, spin: (Math.random() - 0.5) * 6, bottom: 0.25, resting: false };
+        }
+        fall(r.obj, r.f, step);
+        r.obj.scale.setScalar(size(local > PERIOD - 1 ? PERIOD - local : 1));
+      }
     },
   };
 }

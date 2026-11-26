@@ -24,7 +24,7 @@ export interface SocialGroup {
 
 export type Slide = Base &
   (
-    | { kind: 'title'; title: string; subtitle: string; meta: string }
+    | { kind: 'title'; title: string; subtitle: string; meta: string; stage?: string }
     | { kind: 'section'; number: number; title: string; subtitle?: string }
     /** Scène 3D plein cadre, sans texte (la mascotte retape JavaScript au marteau). */
     | { kind: 'workshop'; scene: 'hammer'; alt: string }
