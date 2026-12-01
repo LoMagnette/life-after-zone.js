@@ -123,7 +123,7 @@ const CONFETTI = Array.from({ length: 70 }, (_, i) => {
             <app-paper-tree [state]="p" />
           }
           @case ('portal') {
-            <i class="disc"><i class="swirl"></i><i class="core"></i></i>
+            <i class="disc"><i class="inside"></i><i class="flame"></i><i class="flame late"></i><i class="rim"></i></i>
           }
           @case ('pot') {
             <svg viewBox="0 0 100 80" preserveAspectRatio="none">

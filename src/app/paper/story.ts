@@ -349,7 +349,7 @@ export const STORY: Record<string, Change[]> = {
       props: { portal: { kind: 'portal', x: TREE_X, y: GROUND + 3, w: 0 } },
       then: {
         after: 0.1,
-        props: { portal: { w: 18, move: 0.6 } },
+        props: { portal: { w: 20, move: 0.6 } },
         then: {
           after: 0.8,
           props: { pot: { shake: true } },
