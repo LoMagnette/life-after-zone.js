@@ -121,6 +121,9 @@ const CONFETTI = Array.from({ length: 70 }, (_, i) => {
           @case ('tree') {
             <app-paper-tree [state]="p" />
           }
+          @case ('portal') {
+            <i class="disc"><i class="swirl"></i><i class="core"></i></i>
+          }
           @case ('pot') {
             <svg viewBox="0 0 100 80" preserveAspectRatio="none">
               <path d="M2 2 H98 V18 H90 L80 78 H20 L10 18 H2 Z" />

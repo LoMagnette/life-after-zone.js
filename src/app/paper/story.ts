@@ -43,7 +43,7 @@ export interface MascotState {
 
 export type PropKind =
   | 'box' | 'crate' | 'polaroid' | 'flag' | 'button' | 'sign' | 'ball' | 'scale' | 'confetti'
-  | 'tree' | 'pot' | 'easel' | 'machine' | 'belt' | 'house' | 'sun' | 'umbrella' | 'poster' | 'chip';
+  | 'tree' | 'pot' | 'easel' | 'machine' | 'belt' | 'house' | 'sun' | 'umbrella' | 'poster' | 'chip' | 'portal';
 export interface PropState {
   kind: PropKind;
   x: number;
@@ -329,29 +329,48 @@ export const STORY: Record<string, Change[]> = {
         machine: null,
         m1: null, m2: null, m3: null,
         tree: tree({ pulse: 0, star: true, on: [8, 5, 11, 12, 1, 3, 4], checks: undefined }),
-        pot: { kind: 'pot', x: TREE_X, y: GROUND, w: 12, h: POT_H, label: 'zone.js' },
+        // Sous le sol dès le départ (posé dessus, ça ne se voit pas): il pourra s'enfoncer dans le portail.
+        pot: { kind: 'pot', x: TREE_X, y: GROUND, w: 12, h: POT_H, label: 'zone.js', under: true },
       },
       // Chacun reste de son côté (la mascotte venait de la gauche, le chien de la droite): personne ne traverse le sapin.
       mascot: { x: 30, h: 40, pose: 'idle', mood: 'happy' },
       dog: { x: 86, pose: 'sit', h: 28 },
     },
     {
-      // Le chien attrape le pot par la droite et l'emporte hors du plateau.
-      dog: { x: 71, pose: 'sit' },
+      // Un coup de baguette: un portail s'ouvre sous le pot. Le pot tremble, puis s'y enfonce (en tremblant encore); le sapin reste en l'air un instant, le portail se referme, et il tient tout seul.
+      mascot: { pose: 'idle', holds: 'wand' },
+      dog: { pose: 'bark' },
+      props: { portal: { kind: 'portal', x: TREE_X, y: GROUND + 3, w: 0 } },
       then: {
-        after: 1.2,
-        dog: { x: OFF_RIGHT + 8 },
-        props: { pot: { x: OFF_RIGHT, move: 2.4 } },
-        mascot: { pose: 'wave' },
+        after: 0.1,
+        props: { portal: { w: 18, move: 0.6 } },
         then: {
-          after: 0.6,
-          props: { tree: { y: GROUND, move: 0.4 } },
-          then: { after: 2.8, props: { pot: null }, dog: { x: 84, pose: 'wag' }, mascot: { pose: 'cheer' } },
+          after: 0.8,
+          props: { pot: { shake: true } },
+          then: {
+            after: 0.6,
+            // (Il garde son tremblement: l'enlever relancerait l'animation d'apparition.)
+            props: { pot: { y: GROUND + POT_H + 4, move: 0.8 } },
+            then: {
+              after: 1.2,
+              props: { portal: { w: 0, move: 0.4 } },
+              then: {
+                after: 0.5,
+                props: { tree: { y: GROUND, move: 0.3 } },
+                then: {
+                  after: 0.4,
+                  props: { pot: null, portal: null },
+                  mascot: { pose: 'cheer', holds: undefined },
+                  dog: { pose: 'excited', faceLeft: true },
+                },
+              },
+            },
+          },
         },
       },
     },
     // Un rendu ? Un signal, un événement, markForCheck. Rien d'autre.
-    { dog: { x: 76, pose: 'bark' }, mascot: { pose: 'idle' }, props: { tree: { pulse: 4, touch: 14, flash: [14] } } },
+    { dog: { x: 76, pose: 'bark' }, mascot: { pose: 'idle', holds: undefined }, props: { tree: { pulse: 4, touch: 14, flash: [14] } } },
   ],
 
   // 9 · Angular 22: une rue de niches (les composants), chacune avec sa sonnette. OnPush: une niche ne se met

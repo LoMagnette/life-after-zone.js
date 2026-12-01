@@ -328,6 +328,36 @@
   .label { top: 55%; font-size: 1.2cqw; }
 }
 
+// Le portail: un disque vu à plat (écrasé en ellipse), un tourbillon qui tourne image par image, une lueur.
+.portal {
+  aspect-ratio: 5 / 1;
+  filter: drop-shadow(0 0 1.2cqw rgb(232 31 240 / 0.7));
+  animation: none;
+  .disc {
+    position: absolute;
+    left: 0;
+    top: 50%;
+    width: 100%;
+    aspect-ratio: 1;
+    translate: 0 -50%;
+    scale: 1 0.2;
+    border-radius: 50%;
+    overflow: hidden;
+    border: 0.9cqw solid var(--ink);
+    background: radial-gradient(circle, #12051f 0 28%, #4a1680 48%, #c21ee0 70%, #ff5aa5 88%);
+  }
+  .swirl {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: repeating-conic-gradient(rgb(255 255 255 / 0.45) 0 12deg, transparent 12deg 40deg);
+    mask: radial-gradient(circle, transparent 0 22%, #000 40%);
+    animation: portal-spin 1.2s steps(12) infinite;
+  }
+  .core { position: absolute; inset: 30%; border-radius: 50%; background: #12051f; }
+}
+@keyframes portal-spin { to { rotate: 1turn; } }
+
 .easel {
   aspect-ratio: 1 / 1.25;
   .leg { position: absolute; bottom: 0; width: 0.6cqw; height: 92%; background: #8a5a32; border: 0.15cqw solid var(--ink); }
@@ -535,5 +565,5 @@
 
 @media (prefers-reduced-motion: reduce) {
   .busy, .busy .gear, .busy .crank,
-  .prop, .shake, .confetti .bit, .check, .sticker { animation: none; }
+  .prop, .shake, .confetti .bit, .check, .sticker, .portal .swirl { animation: none; }
 }
