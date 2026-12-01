@@ -5,7 +5,7 @@
     "title": "Angular sans Zone",
     "subtitle": "Quand le futur devient la valeur par défaut",
     "meta": "Loïc Magnette · BeJUG",
-    "notes": "Accueil. Rappeler que c'est la suite de 'Faster, Lighter, Stronger'. Ce soir, la dernière étape du repo: zoneless. Mentionner que la démo est dans le même navigateur (touche D)."
+    "notes": "Accueil. C'est la suite de 'Faster, Lighter, Stronger'. Ce soir: comment on arrive à une app Angular sans zone.js, et ce qu'Angular 21 et 22 changent pour nous."
   },
   {
     "id": "me",
@@ -13,298 +13,193 @@
     "title": "Loïc Magnette",
     "photo": "/images/lma-2026.jpg",
     "facts": [
-      {
-        "icon": "/images/icon-dev.png",
-        "text": "Java & Angular"
-      },
-      {
-        "icon": "/images/icon-family.png",
-        "text": "Papa"
-      },
-      {
-        "icon": "/images/icon-dog.png",
-        "text": "Bouvier des Flandres"
-      },
-      {
-        "icon": "/images/bejug-duke.png",
-        "text": "Co-orga du BeJUG"
-      }
+      { "icon": "/images/icon-dev.png", "text": "Java & Angular" },
+      { "icon": "/images/icon-family.png", "text": "Papa" },
+      { "icon": "/images/icon-dog.png", "text": "Bouvier des Flandres" },
+      { "icon": "/images/bejug-duke.png", "text": "Co-orga du BeJUG" }
     ],
     "socials": [
-      {
-        "icons": [
-          "/images/bluesky.png",
-          "/images/github.png",
-          "/images/linkedin.png"
-        ],
-        "text": "@LoMagnette"
-      },
-      {
-        "icons": [
-          "/images/globe.png"
-        ],
-        "text": "lomagnette.github.io"
-      }
+      { "icons": ["/images/bluesky.png", "/images/github.png", "/images/linkedin.png"], "text": "@LoMagnette" },
+      { "icons": ["/images/globe.png"], "text": "lomagnette.github.io" }
     ],
-    "notes": "30 secondes. Le bouvier sert de transition: c'est le chien du fil rouge de la session et le héros de toutes les démos. Ne pas s'attarder."
+    "notes": "30 secondes. Ne pas s'attarder."
   },
   {
-    "id": "previously",
-    "kind": "memory",
-    "scene": "grandpa",
-    "alt": "Précédemment : DevDay 2025, Mons",
-    "notes": "Résumé rapide, 30 secondes max. Le dernier commit du repo précédent était 'zoneless'. Aujourd'hui on explique ce qu'il y a derrière et comment y arriver sur un vrai projet. La mascotte en papy devant la bannière DevDay 2025, sans texte: elle fait le travail. Signaux, control flow, resource, un commit par étape, et le dernier commit: zoneless."
+    "id": "last-year",
+    "kind": "bullets",
+    "title": "L'an dernier",
+    "items": [
+      "DevDay 2025, Mons : Faster, Lighter, Stronger",
+      "Standalone, control flow, signaux, resource",
+      "Un commit par étape",
+      "Le dernier commit : zoneless"
+    ],
+    "notes": "Résumé rapide, 30 secondes max. Le dernier commit du repo précédent était 'zoneless'. Aujourd'hui: ce qu'il y a derrière, et comment y arriver sur un vrai projet."
   },
   {
-    "id": "question",
-    "kind": "ask",
-    "text": "Qui a encore zone.js ?",
-    "caption": "Et qui sait pourquoi ?",
-    "notes": "Question à la salle, lever de mains. Je ne juge personne, j'en ai plusieurs dans des projets clients. Annoncer: trois choses à retenir, seulement trois."
+    "id": "zonejs",
+    "kind": "bullets",
+    "title": "Zone.js",
+    "items": [
+      "Patche setTimeout, Promise, les événements… tout",
+      "« Quelque chose a bougé » → on vérifie tout l'arbre",
+      "Des re-rendus qu'on ne voit pas",
+      "Des stack traces illisibles",
+      "Un bundle plus lourd, async/await natif impossible"
+    ],
+    "notes": "Ne pas se moquer de zone.js, il a rendu énormément de services. Mais il ne sait pas CE qui a changé, seulement QUE quelque chose a changé. Anecdote client: un écran de 400 lignes qui se redessinait à chaque mouvement de souris. OnPush limitait la casse, mais il fallait le demander."
   },
   {
-    "id": "s1",
-    "kind": "workshop",
-    "scene": "hammer",
-    "alt": "La mascotte Angular retape un bloc JavaScript à coups de marteau",
-    "notes": "Zone.js, c'est la mascotte qui retape JavaScript à coups de marteau: chaque API (setTimeout, Promise, events) est clouée pour savoir quand quelque chose a bougé. Laisser tomber un ou deux coups de marteau, puis il sort le microscope: on plonge dans l'arbre des composants."
-  },
-  {
-    "id": "zone-vs-signal",
-    "kind": "scene",
-    "title": "Zone.js vs Signal",
-    "scene": "tree",
-    "notes": "Laisser tourner 20 secondes en mode zone, puis basculer. Dans la vraie vie, OnPush limitait déjà la casse, mais il fallait le demander. Ici le compteur compte les composants re-rendus."
-  },
-  {
-    "id": "zone-price",
-    "kind": "stage",
-    "title": "Le prix",
-    "stage": "price",
-    "beats": 3,
-    "alt": "La mascotte paie le prix de zone.js",
-    "notes": "À l'écran avant: Le prix: Re-rendus invisibles · Stack traces illisibles · Bundle plus lourd (une étape par point: le mur repeint, la stack trace, la caisse zone.js). Anecdote client: un écran de 400 lignes qui se redessinait à chaque mouvement de souris. Trust me, I've done that. Ne pas se moquer de zone.js, il a rendu énormément de services. Détails si besoin: contrôle approximatif ('pourquoi ça s'est redessiné ?'), libs qui cassent le patching (async/await natif)."
-  },
-  {
-    "id": "s2",
-    "kind": "stage",
-    "stage": "chapter-2",
-    "number": 2,
-    "title": "Ce qui a changé",
-    "alt": "Chapitre 2: Ce qui a changé",
-    "notes": "À l'écran avant: Ce qui a changé — Angular 21, puis 22."
-  },
-  {
-    "id": "timeline",
-    "kind": "stage",
-    "title": "Deux versions",
-    "stage": "versions",
-    "beats": 3,
-    "alt": "Angular 21 puis 22",
-    "notes": "À l'écran avant: Deux versions: 21 : zoneless par défaut · 22 : OnPush par défaut · 22 : Signal Forms stables (étape 1: l'étiquette zone.js tombe, 2: bouton OnPush, 3: formulaire). ATTENTION: vérifier cette chronologie avant le jour J sur angular.dev. D'après mes sources, zoneless par défaut = 21, OnPush par défaut = 22. L'abstract dit 22 pour les deux, donc dire 'avec 21 puis 22' sans insister. Contexte: 17-19 control flow et signaux, 20 zoneless en preview développeur et resource."
-  },
-  {
-    "id": "triggers",
-    "kind": "stage",
-    "title": "Qui déclenche un rendu ?",
-    "stage": "triggers",
-    "beats": 4,
-    "alt": "Qui déclenche un rendu ?",
-    "notes": "À l'écran avant: Qui déclenche un rendu ? Un signal lu dans le template · Un événement du template · markForCheck, AsyncPipe · Rien d’autre (une étape par invité devant le videur; setTimeout est refoulé). C'est LA slide à retenir pour la migration: la liste est courte. Si ça ne rentre pas dans cette liste, l'écran ne bougera pas. On voit ça tout de suite en démo. Détail: ComponentRef.setInput() compte aussi. Pas de setTimeout magique."
-  },
-  {
-    "id": "config",
-    "kind": "stage",
-    "title": "Le fichier de config",
-    "stage": "config",
-    "beats": 1,
-    "alt": "Le fichier de config: plus rien à écrire",
-    "notes": "À l'écran avant: Le fichier de config — Le code que je n’écris pas est le code qui n’a pas de bug. (étape 1: elle arrache la ligne provideZoneChangeDetection). Montrer le vrai app.config.ts de ce projet. Pas de zone.js dans package.json non plus."
-  },
-  {
-    "id": "s3",
-    "kind": "stage",
-    "stage": "chapter-3",
-    "number": 3,
-    "title": "Penser en signaux",
-    "alt": "Chapitre 3: Penser en signaux",
-    "notes": "À l'écran avant: Penser en signaux — Le modèle mental."
-  },
-  {
-    "id": "box",
-    "kind": "stage",
-    "title": "Le bon chien de garde",
-    "stage": "watchdog",
-    "beats": 1,
-    "alt": "Le bouvier aboie devant la bonne porte",
-    "notes": "À l'écran avant: « Un signal, c’est mon bouvier qui aboie devant la bonne porte. » — Zone.js, c’était faire le tour de toute la maison à chaque bruit. (étape 0: elle fait le tour de toutes les portes; étape 1: le chien aboie devant la bonne). L'analogie de ce talk (le chien remplace le mouton du talk précédent). Bouvier des Flandres, c'est un chien de garde: il ne patrouille pas, il prévient. Placer une anecdote perso avec le chien ici. Dire qu'avec un signal, Angular sait exactement qui dépend de quoi, donc quelle porte regarder."
-  },
-  {
-    "id": "graph",
-    "kind": "scene",
-    "title": "Un graphe de dépendances",
-    "scene": "graph",
-    "notes": "À l'écran avant: Un graphe de dépendances — Cliquez sur un signal. Cliquer sur A puis sur B. Seuls les computed qui dépendent du signal modifié se rallument. Le template est un consommateur comme un autre. L'effect est en bout de chaîne, en dernier recours. [D → démo 1] Point de départ du chenil. Starter: le champ de classe ne met plus l'écran à jour. Montrer que la valeur a changé (bouton 'autre événement'), puis passer en signal en live. Cheat sheet: src/app/demo/solutions/step1.md.",
+    "id": "signals",
+    "kind": "bullets",
+    "title": "Les signaux, sous toutes leurs formes",
+    "items": [
+      "signal() · computed() · linkedSignal()",
+      "effect(), en dernier recours",
+      "input() · model() · output()",
+      "viewChild() · contentChildren()",
+      "toSignal() · toObservable() pour le pont RxJS"
+    ],
     "demo": 1,
-    "alt": "Un graphe de dépendances"
+    "notes": "Un signal, c'est mon bouvier qui aboie devant la bonne porte: Angular sait exactement qui dépend de quoi. Le template est un consommateur comme un autre. effect: en bout de chaîne; un effect qui écrit un signal, c'est presque toujours un linkedSignal ou un computed. [D → démo 1/2]"
   },
   {
-    "id": "trap-code",
-    "kind": "stage",
-    "title": "Une ligne",
-    "stage": "one-line",
-    "beats": 1,
-    "alt": "Une ligne: count devient un signal",
-    "notes": "À l'écran avant: Une ligne (counter.ts): // Avant / count = 0; / setTimeout(() => this.count++, 500); / // Après / count = signal(0); / setTimeout(() => this.count.update(c => c + 1), 500); (étape 1: coup de marteau sur la ligne). Caveat: markForCheck() fonctionne aussi, mais c'est un pansement. Le signal exprime la dépendance, markForCheck exprime juste 'je crois que quelque chose a changé'. Je ne dis pas qu'il faut tout passer en signal d'un coup. [D → démo 2] On repart de l'étape 1 réparée et on ajoute trois cartes (Eager). Chaque aboiement les redessine. Live: supprimer la ligne changeDetection. Cheat sheet: step2.md.",
-    "demo": 2
-  },
-  {
-    "id": "traps",
-    "kind": "stage",
-    "title": "Les pièges",
-    "stage": "traps",
-    "beats": 4,
-    "alt": "Les pièges",
-    "notes": "À l'écran avant: Les pièges: Muter un objet dans un signal · Un effect qui écrit un signal · Un champ modifié en async · Une lib qui comptait sur zone.js (une étape par piège: la cloche muette, la course en rond, l'écran gelé, la caisse old-lib). Pour chaque piège, une phrase: 'je l'ai fait, voilà ce que j'ai vu'. L'effect qui écrit un signal est le plus courant. Please, linkedSignal."
-  },
-  {
-    "id": "s4",
-    "kind": "stage",
-    "stage": "chapter-4",
-    "number": 4,
-    "title": "Les données",
-    "alt": "Chapitre 4: Les données",
-    "notes": "À l'écran avant: Les données — resource et httpResource."
-  },
-  {
-    "id": "resource-code",
-    "kind": "code",
-    "title": "Lire, de façon réactive",
-    "file": "kennel.ts",
-    "code": [
-      "dogs = httpResource<Dog[]>(",
-      "  () => '/api/dogs?coat=' + this.coat(),",
-      ");",
-      "",
-      "@if (dogs.isLoading()) { … }",
-      "@for (d of dogs.value(); track d.id) { … }"
-    ],
-    "demo": 3,
-    "stage": "fetch",
-    "beats": 1,
-    "notes": "À l'écran avant: Lire, de façon réactive — Pas de subscribe. (à droite, le tuyau httpResource livre des colis; étape 1: coat passe à « fauve », la requête en cours est annulée). Quand category change, la requête précédente est annulée et une nouvelle part. Mentionner status(), error(), reload(). Caveat: resource est fait pour la LECTURE. [D → démo 3] On repart de l'étape 2 et on remplace la liste en dur par un chargement. Starter: subscribe + champs de classe, 'Chargement…' à vie, sauf si on aboie ou tape dans le filtre (le fameux 'ça marche des fois'). Live: httpResource + computed. Cheat sheet: step3.md."
-  },
-  {
-    "id": "s5",
-    "kind": "stage",
-    "stage": "chapter-5",
-    "number": 5,
-    "title": "Les formulaires",
-    "alt": "Chapitre 5: Les formulaires",
-    "notes": "À l'écran avant: Les formulaires — Signal Forms."
-  },
-  {
-    "id": "forms-code",
-    "kind": "code",
-    "title": "Le modèle est un signal",
-    "file": "dog-form.ts",
-    "code": [
-      "model = signal({ name: '', weight: 35 });",
-      "",
-      "dogForm = form(this.model, (p) => {",
-      "  required(p.name);",
-      "  min(p.weight, 20);",
-      "});",
-      "",
-      "<input [formField]=\"dogForm.name\" />"
+    "id": "signal-forms",
+    "kind": "bullets",
+    "title": "Signal Forms",
+    "items": [
+      "Le modèle est un signal : la source de vérité",
+      "form(model, schema) : validation déclarative",
+      "[formField] dans le template",
+      "Plus de valueChanges, plus de patchValue",
+      "Commencer par les nouveaux formulaires"
     ],
     "demo": 4,
-    "stage": "form",
-    "beats": 1,
-    "notes": "À l'écran avant: Le modèle est un signal — Pas de schematic depuis Reactive Forms. (à droite, le chien sur la balance: 12 kg refusé, étape 1: 35 kg validé). Montrer que le model reste la source de vérité: pas de valueChanges, pas de patchValue. Pour les gros formulaires existants, ne pas tout migrer, commencer par les nouveaux. [D → démo 4] On repart de l'étape 3 et on ajoute le formulaire d'inscription, câblé à la main. Live: form() + validateurs + [formField]. Inscrire 'Abc' ajoute une carte sans redessiner les autres. C'est l'app complète. Cheat sheet: step4.md."
+    "notes": "Pas de schematic depuis Reactive Forms: ne pas tout migrer, commencer par les nouveaux. VÉRIFIER le statut (expérimental en 21, stable en 22 ?) avant le talk. [D → démo 4]"
   },
   {
-    "id": "s6",
-    "kind": "stage",
-    "stage": "chapter-6",
-    "number": 6,
-    "title": "Migrer",
-    "alt": "Chapitre 6: Migrer",
-    "notes": "À l'écran avant: Migrer — Sans tout casser."
-  },
-  {
-    "id": "migration-steps",
-    "kind": "stage",
-    "title": "Trois réflexes",
-    "stage": "stairs",
-    "beats": 3,
-    "alt": "Trois réflexes",
-    "notes": "À l'écran avant: Trois réflexes: Une version à la fois · OnPush, puis signaux · Hybride, puis sans zone.js (étape 1: l'escalier 17→22 marche par marche, 2: badges OnPush puis signal(), 3: la caisse zone.js dévale l'escalier). Si on a compris les démos, la migration n'a rien de mystérieux. Un composant qui ne se met plus à jour, c'est la démo 1. Un composant qui se redessine trop, c'est la démo 2. Un subscribe qui écrit dans un champ, c'est la démo 3. Ne pas faire 17 → 22 en une fois. Les tests aident: whenStable() à la place de tick() et fakeAsync, et ils cassent avant la prod sur ce qui comptait sur zone.js. Ayez des tests, s'il vous plaît."
-  },
-  {
-    "id": "hybrid-code",
-    "kind": "code",
-    "title": "Le mode hybride",
-    "file": "app.config.ts",
-    "code": [
-      "provideZonelessChangeDetection()",
-      "",
-      "// zone.js est encore là,",
-      "// mais ne pilote plus rien"
+    "id": "schematics",
+    "kind": "bullets",
+    "title": "Les schematics font le gros du travail",
+    "items": [
+      "ng generate @angular/core:control-flow",
+      "ng generate @angular/core:inject",
+      "ng generate @angular/core:signal-input-migration",
+      "ng generate @angular/core:output-migration",
+      "ng generate @angular/core:signal-queries-migration"
     ],
-    "stage": "hybrid",
-    "beats": 1,
-    "notes": "À l'écran avant: Le mode hybride — Les écrans qui figent disent quoi migrer. (à droite, l'écran gelé; étape 1: coup de marteau, il revit). Vérifier le nom exact de la fonction dans la version cible avant la démo. Astuce: lancer l'app en dev, parcourir les écrans, noter ceux qui ne se mettent plus à jour. Pour les tests: await fixture.whenStable() à la place de fixture.detectChanges(); tick()."
+    "notes": "Ou ng generate @angular/core:signals pour les trois dernières d'un coup. Relire le diff: certaines propriétés sont ignorées quand la migration n'est pas sûre (option --best-effort-mode pour forcer). Un schematic à la fois, un commit par schematic."
   },
   {
-    "id": "s7",
-    "kind": "stage",
-    "stage": "chapter-7",
-    "number": 7,
-    "title": "Et après ?",
-    "alt": "Chapitre 7: Et après ?",
-    "notes": "À l'écran avant: Et après ? — Ce qui se prépare."
-  },
-  {
-    "id": "selectorless",
-    "kind": "code",
-    "title": "Selectorless",
-    "file": "preview — la syntaxe peut bouger",
-    "code": [
-      "<app-dog [dog]=\"d\" />",
-      "",
-      "// devient",
-      "<DogCard [dog]=\"d\" />"
+    "id": "zoneless-21",
+    "kind": "bullets",
+    "title": "Angular 21 : zoneless par défaut",
+    "items": [
+      "Nouveau projet : plus de zone.js",
+      "Plus besoin de provideZonelessChangeDetection()",
+      "Garder zone.js : provideZoneChangeDetection()",
+      "Qui déclenche un rendu ? Un signal lu dans le template, un événement, markForCheck, AsyncPipe",
+      "Rien d'autre"
     ],
-    "stage": "selectorless",
-    "beats": 1,
-    "notes": "À l'écran avant: Selectorless (à droite: elle décolle l'étiquette <app-dog>, dessous: DogCard). ATTENTION: vérifier l'état exact (preview / stable) et la syntaxe avant le talk, mes sources sont contradictoires. Le principe: le template référence la classe, pas une chaîne."
+    "notes": "C'est LA liste à retenir: si ça ne rentre pas dedans, l'écran ne bougera pas. Pas de setTimeout magique. Les projets existants gardent zone.js: rien ne casse à la mise à jour."
   },
   {
-    "id": "mutations",
-    "kind": "stage",
-    "title": "Mutations",
-    "stage": "mutations",
-    "beats": 2,
-    "alt": "Mutations",
-    "notes": "À l'écran avant: Mutations: resource lit · Et pour écrire ? · Pas d’API officielle, pour l’instant (à l'arrivée: le livre resource; étape 1: le crayon et les ?; étape 2: la barrière et la longue-vue). Ne rien promettre. Je n'ai pas trouvé de RFC officielle au moment de préparer, à revérifier. Probably don't put it in production tomorrow. Pistes existantes: HttpClient + signal à la main, NgRx Toolkit, TanStack Query. L'idée: un état pending/error/value pour une écriture."
+    "id": "onpush-22",
+    "kind": "bullets",
+    "title": "Angular 22 : OnPush par défaut",
+    "items": [
+      "La stratégie par défaut devient OnPush",
+      "Default est renommé Eager",
+      "ng update marque les composants existants en Eager",
+      "Même comportement qu'avant, rien ne casse",
+      "Retirer Eager composant par composant"
+    ],
+    "demo": 2,
+    "notes": "changeDetection: ChangeDetectionStrategy.Eager sur tout ce qui existe après la migration. Chaque Eager restant est une petite dette visible dans le code: un grep donne la liste de ce qui reste à faire. [D → démo 2: supprimer la ligne changeDetection]"
   },
   {
-    "id": "three",
-    "kind": "stage",
-    "title": "Trois choses",
-    "stage": "three",
-    "beats": 3,
-    "alt": "Trois choses",
-    "notes": "À l'écran avant: Trois choses: Dire à Angular quand ça change · Les signaux d’abord · Migrer par petites étapes (une carte par étape: la cloche, le signal, les marches). Trois, seulement trois. Puis: allez tester, amusez-vous."
+    "id": "signal-full",
+    "kind": "bullets",
+    "title": "Et si on est déjà tout en signaux ?",
+    "items": [
+      "Presque rien ne change",
+      "Vos composants se comportaient déjà comme OnPush",
+      "Retirer les changeDetection: OnPush devenus inutiles",
+      "Retirer zone.js : polyfills et package.json",
+      "Les tests : whenStable() plutôt que fakeAsync et tick()"
+    ],
+    "notes": "Bonne nouvelle pour ceux qui ont suivi le talk de l'an dernier: le gros du travail est fait. Le reste, c'est du ménage."
   },
   {
-    "id": "end",
+    "id": "service",
+    "kind": "bullets",
+    "title": "@Service()",
+    "items": [
+      "@Injectable({ providedIn: 'root' }) → @Service()",
+      "Le cas le plus courant devient le plus court",
+      "inject() plutôt que le constructeur",
+      "@Injectable reste là pour les cas particuliers"
+    ],
+    "notes": "VÉRIFIER la signature exacte et les options de @Service() sur angular.dev avant le talk. Message: Angular simplifie le chemin par défaut, comme pour standalone."
+  },
+  {
+    "id": "http",
+    "kind": "bullets",
+    "title": "HTTP : ce qui change",
+    "items": [
+      "HttpClient utilise fetch par défaut",
+      "resource() et httpResource() : lire, de façon réactive",
+      "Requête précédente annulée quand un paramètre change",
+      "status(), error(), value(), reload()",
+      "Écrire ? Pas encore d'API officielle : NgRx Toolkit, TanStack Query"
+    ],
+    "demo": 3,
+    "notes": "fetch par défaut: VÉRIFIER le nom de l'option pour revenir à XHR (progression d'upload). resource est fait pour la LECTURE. Mutations: support à venir côté Angular, à vérifier; en attendant des libs externes (httpMutation dans NgRx Toolkit, injectMutation dans TanStack Query). Probably don't put it in production tomorrow. [D → démo 3]"
+  },
+  {
+    "id": "plan",
+    "kind": "bullets",
+    "title": "Le plan de migration",
+    "items": [
+      "ng update : une version majeure à la fois",
+      "Les schematics : control flow, inject, signaux",
+      "Avec une IA : le serveur MCP Angular (ng mcp)",
+      "Retirer les Eager, passer en OnPush, puis en signaux",
+      "Enfin : provideZonelessChangeDetection(), puis supprimer zone.js"
+    ],
+    "notes": "MCP: npx -y @angular/cli mcp dans la config de l'assistant. Outils: best practices, recherche dans la doc, exemples, et des outils expérimentaux de migration (onpush_zoneless_migration, modernize) à activer explicitement. VÉRIFIER les noms et flags avant le talk. Mode hybride: zone.js encore chargé mais ne pilote plus rien; les écrans qui figent disent quoi migrer. Ayez des tests, s'il vous plaît."
+  },
+  {
+    "id": "conclusion",
+    "kind": "bullets",
+    "title": "À retenir",
+    "items": [
+      "Dire à Angular quand ça change : les signaux",
+      "Les nouveaux défauts poussent dans ce sens",
+      "Les schematics et le MCP font le gros du travail",
+      "Migrer par petites étapes"
+    ],
+    "notes": "Puis: allez tester, amusez-vous."
+  },
+  {
+    "id": "references",
+    "kind": "bullets",
+    "title": "Références",
+    "items": [
+      "angular.dev/guide/zoneless",
+      "angular.dev/guide/signals",
+      "angular.dev/reference/migrations",
+      "angular.dev/ai/mcp",
+      "github.com/LoMagnette"
+    ],
+    "notes": "VÉRIFIER chaque URL avant le talk. Ajouter le lien du repo de la démo."
+  },
+  {
+    "id": "feedback",
     "kind": "title",
     "title": "Merci !",
-    "subtitle": "Allez tester, amusez-vous",
-    "meta": "github.com/LoMagnette · @LoMagnette",
-    "notes": "Lien du repo (une étape par commit). Questions. Donner du feedback, pas seulement à moi, à tous les speakers.",
-    "stage": "finale"
+    "subtitle": "Vos retours m'intéressent",
+    "meta": "@LoMagnette · lomagnette.github.io",
+    "notes": "Questions. Donner du feedback, pas seulement à moi, à tous les speakers. Ajouter le QR code / lien de feedback de l'événement."
   }
 ]

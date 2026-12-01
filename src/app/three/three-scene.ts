@@ -54,7 +54,7 @@ export class ThreeScene {
     const destroyRef = inject(DestroyRef);
     let raf = 0;
     let disposed = false;
-    let renderer: { dispose(): void; forceContextLoss(): void } | undefined;
+    let renderer: { dispose(): void } | undefined;
 
     // Mode et humeur suivent les inputs (et sont appliqués à la création de la scène).
     effect(() => {
@@ -76,9 +76,6 @@ export class ThreeScene {
       cancelAnimationFrame(raf);
       this.handle?.dispose();
       renderer?.dispose();
-      // Libère tout de suite le contexte WebGL (le navigateur en garde ~16 au maximum):
-      // en passant vite d'une slide à l'autre, sinon les plus anciens sont perdus.
-      renderer?.forceContextLoss();
     });
 
     afterNextRender(async () => {
