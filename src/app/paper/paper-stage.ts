@@ -4,6 +4,7 @@ import { SLIDES, beatsOf } from '../slides/slides.data';
 import { FPS, PaperClock } from './clock';
 import { PaperDog } from './paper-dog';
 import { PaperMascot } from './paper-mascot';
+import { PaperTree } from './paper-tree';
 import { type Change, type PropState, START, type StageState, applyChange, resolve } from './story';
 
 const IDS = SLIDES.map((s) => s.id);
@@ -33,7 +34,7 @@ const CONFETTI = Array.from({ length: 70 }, (_, i) => {
  */
 @Component({
   selector: 'app-paper-stage',
-  imports: [NgTemplateOutlet, PaperDog, PaperMascot],
+  imports: [NgTemplateOutlet, PaperDog, PaperMascot, PaperTree],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './paper-stage.scss',
   host: { '[class.sepia]': 'state().sepia', 'aria-hidden': 'true' },
@@ -55,6 +56,7 @@ const CONFETTI = Array.from({ length: 70 }, (_, i) => {
         [class.wall-hung]="p.kind === 'polaroid' || p.kind === 'sign'"
         [class.shake]="p.shake"
         [class.pressed]="p.pressed"
+        [class.busy]="p.busy"
         [style.left.%]="p.x"
         [style.top.%]="p.y"
         [style.width.%]="p.w"
@@ -67,6 +69,9 @@ const CONFETTI = Array.from({ length: 70 }, (_, i) => {
             <i class="flap l"></i><i class="flap r"></i>
             @if (p.label) {
               <span class="label">{{ p.label }}</span>
+            }
+            @if (p.patched) {
+              <i class="patch a"></i><i class="patch b"></i>
             }
             @if (p.check) {
               <b class="check">✓</b>
@@ -101,6 +106,36 @@ const CONFETTI = Array.from({ length: 70 }, (_, i) => {
             <span class="dial">{{ p.label }}</span>
             <i class="plate"></i>
           }
+          @case ('tree') {
+            <app-paper-tree [state]="p" />
+          }
+          @case ('pot') {
+            <svg viewBox="0 0 100 80" preserveAspectRatio="none">
+              <path d="M2 2 H98 V18 H90 L80 78 H20 L10 18 H2 Z" />
+            </svg>
+            <span class="label">{{ p.label }}</span>
+          }
+          @case ('easel') {
+            <i class="leg l"></i><i class="leg r"></i>
+            <div class="sheet">
+              <b>Inscription</b>
+              @for (line of p.lines; track $index) {
+                <span [class.ok]="line.endsWith('✓')" [class.ko]="line.endsWith('✗')">{{ line }}</span>
+              }
+            </div>
+          }
+          @case ('machine') {
+            <i class="funnel"></i>
+            <i class="gear g1"></i><i class="gear g2"></i>
+            <span class="name">ng generate</span>
+            <i class="mouth"></i>
+            <i class="crank"></i>
+          }
+          @case ('belt') {
+            @for (r of rollers; track $index) {
+              <i class="roller" [style.left.%]="r"></i>
+            }
+          }
           @case ('confetti') {
             @for (c of confetti; track $index) {
               <i
@@ -126,6 +161,7 @@ export class PaperStage {
   /** Change à chaque étape (pour relancer un aboiement). */
   protected readonly stamp = computed(() => this.index() * 100 + this.beat());
   protected readonly confetti = CONFETTI;
+  protected readonly rollers = [4, 16, 28, 40, 52, 64, 76, 88];
 
   private timers: ReturnType<typeof setTimeout>[] = [];
 

@@ -8,6 +8,7 @@
   --ink: #1d1220;
   --kraft: #c9a073;
   --paper: #fbf6ea;
+  color: var(--ink);
 }
 
 :host(.sepia) { filter: sepia(0.7) saturate(0.8); }
@@ -90,6 +91,21 @@
     border: 0.25cqw solid var(--ink);
     &.l { left: -0.25cqw; transform-origin: 0 0; rotate: -12deg; }
     &.r { right: -0.25cqw; transform-origin: 100% 0; rotate: 12deg; }
+  }
+  // Pansements croisés: « patché ».
+  .patch {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 120%;
+    height: 22%;
+    translate: -50% -50%;
+    background: radial-gradient(circle, rgb(120 70 40 / 0.35) 0.12cqw, transparent 0.14cqw) 0 0 / 0.55cqw 0.55cqw, #f3c9a0;
+    border: 0.18cqw solid var(--ink);
+    border-radius: 0.6cqw;
+    animation: place 0.25s steps(1) both;
+    &.a { rotate: 35deg; }
+    &.b { rotate: -35deg; animation-delay: 0.17s; }
   }
   .check {
     position: absolute;
@@ -250,6 +266,120 @@
   to { top: 105%; rotate: 720deg; }
 }
 
+// ---------------------------------------------------------------- sapin, pot, chevalet, machine, tapis
+.tree { aspect-ratio: 200 / 262; filter: drop-shadow(0.35cqw 0.5cqw 0 rgb(40 20 50 / 0.22)); }
+
+.pot {
+  svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  path { fill: #c8693f; stroke: var(--ink); stroke-width: 2.5; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+  .label { top: 55%; font-size: 1.2cqw; }
+}
+
+.easel {
+  aspect-ratio: 1 / 1.25;
+  .leg { position: absolute; bottom: 0; width: 0.6cqw; height: 92%; background: #8a5a32; border: 0.15cqw solid var(--ink); }
+  .leg.l { left: 18%; rotate: 8deg; }
+  .leg.r { right: 18%; rotate: -8deg; }
+  .sheet {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 4%;
+    padding: 1cqw 1.2cqw;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6cqw;
+    background: var(--paper);
+    border: 0.22cqw solid var(--ink);
+    border-radius: 0.3cqw;
+    font-family: var(--mono);
+    font-size: 1.7cqw;
+    font-weight: 600;
+    color: var(--ink);
+    b { font-family: var(--sans); font-size: 2cqw; border-bottom: 0.15cqw solid var(--ink); padding-bottom: 0.3cqw; }
+    span { white-space: nowrap; animation: place 0.25s steps(1) both; }
+    .ok { color: #13804f; }
+    .ko { color: #d0103a; }
+  }
+}
+
+.machine {
+  background: linear-gradient(180deg, #d8b285, var(--kraft));
+  border: 0.3cqw solid var(--ink);
+  border-radius: 0.4cqw 0.4cqw 0 0;
+  .name {
+    position: absolute;
+    left: 50%;
+    top: 14%;
+    translate: -50% 0;
+    font-family: var(--mono);
+    font-weight: 700;
+    font-size: 1.1cqw;
+    white-space: nowrap;
+    color: var(--ink);
+    background: var(--paper);
+    border: 0.15cqw solid var(--ink);
+    padding: 0.15cqw 0.5cqw;
+  }
+  .funnel {
+    position: absolute;
+    left: 50%;
+    bottom: 100%;
+    width: 60%;
+    height: 22%;
+    translate: -50% 0;
+    background: #9aa3b5;
+    border: 0.25cqw solid var(--ink);
+    clip-path: polygon(0 0, 100% 0, 70% 100%, 30% 100%);
+  }
+  .gear {
+    position: absolute;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    border: 0.5cqw dashed var(--ink);
+    background: radial-gradient(circle, var(--ink) 18%, #f0c84a 20%);
+    &.g1 { left: 14%; top: 34%; width: 34%; }
+    &.g2 { right: 12%; top: 46%; width: 26%; }
+  }
+  .mouth {
+    position: absolute;
+    left: -0.3cqw;
+    right: -0.3cqw;
+    bottom: 0;
+    height: 28%;
+    background: #2a1d24;
+    border-top: 0.25cqw solid var(--ink);
+  }
+  .crank {
+    position: absolute;
+    right: -2cqw;
+    top: 40%;
+    width: 2cqw;
+    height: 0.6cqw;
+    background: var(--ink);
+    transform-origin: 0 50%;
+    &::after { content: ''; position: absolute; right: -0.4cqw; top: -0.7cqw; width: 0.9cqw; height: 2cqw; background: #f11653; border: 0.15cqw solid var(--ink); border-radius: 0.3cqw; }
+  }
+  // En marche: les engrenages tournent par crans, la manivelle aussi, la machine tressaute.
+  &.busy {
+    animation: shake 0.5s steps(1) infinite;
+    .gear { animation: turn 0.5s steps(4) infinite; }
+    .g2 { animation-direction: reverse; }
+    .crank { animation: turn 0.5s steps(4) infinite; }
+  }
+}
+@keyframes turn { to { rotate: 360deg; } }
+
+.belt {
+  height: 2.6%;
+  background: #3a3442;
+  border: 0.25cqw solid var(--ink);
+  border-radius: 1cqw;
+  filter: none;
+  .roller { position: absolute; top: 15%; width: 1.2cqw; height: 70%; translate: -50% 0; border-radius: 50%; background: #9aa3b5; border: 0.12cqw solid var(--ink); }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .busy, .busy .gear, .busy .crank,
   .prop, .shake, .confetti .bit, .check, .sticker { animation: none; }
 }
