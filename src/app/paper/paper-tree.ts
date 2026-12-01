@@ -39,9 +39,12 @@ const FLASH = 0.55;
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <svg viewBox="0 0 200 262" aria-hidden="true">
-      <!-- Tronc et pied (visible quand le pot n'est plus là) -->
-      <rect x="90" y="222" width="20" height="34" class="trunk" />
-      <path d="M70 258 H130 M82 250 L 70 258 M118 250 L 130 258" class="feet" />
+      <!-- Tronc (visible quand le pot n'est plus là): il s'évase en racines posées au sol, il tient tout seul -->
+      <path
+        d="M91 222 V243 Q90 252 72 259 Q83 261 90 257 Q95 262 100 258 Q105 262 110 257 Q117 261 128 259 Q110 252 109 243 V222 Z"
+        class="trunk"
+      />
+      <path d="M96 230 v9 M104 236 v10 M98 249 q2 3 0 6" class="bark" />
       <!-- Trois étages de branches, découpés dans du papier vert -->
       <path d="M100 30 L172 228 Q100 240 28 228 Z" class="tier t3" />
       <path d="M100 30 L150 168 Q100 178 50 168 Z" class="tier t2" />
@@ -76,8 +79,8 @@ const FLASH = 0.55;
   styles: `
     :host { position: absolute; inset: 0; display: block; }
     svg { width: 100%; height: 100%; overflow: visible; display: block; }
-    .trunk { fill: #8a5a32; stroke: #1d1220; stroke-width: 3; }
-    .feet { fill: none; stroke: #6b4426; stroke-width: 6; stroke-linecap: round; }
+    .trunk { fill: #8a5a32; stroke: #1d1220; stroke-width: 3.5; stroke-linejoin: round; }
+    .bark { fill: none; stroke: #5e3a1e; stroke-width: 2.5; stroke-linecap: round; }
     .tier { stroke: #1d1220; stroke-width: 3.5; stroke-linejoin: round; }
     .t3 { fill: #2f7d4f; }
     .t2 { fill: #3a9660; }
