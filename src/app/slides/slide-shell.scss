@@ -507,20 +507,22 @@ pre.code {
 .slide.paper {
   justify-content: flex-start;
   align-items: flex-start;
-  gap: 1.3cqw;
-  padding: 4.5cqw 0 0 4.5cqw;
-  max-width: 50cqw;
+  gap: 1cqw;
+  padding: 3cqw 0 0 3cqw;
+  // Un coin en haut à gauche: le reste de l'écran est à la scène.
+  max-width: 38cqw;
+  height: auto;
   animation: none;
 
-  &.hero { justify-content: center; padding-top: 0; max-width: 54cqw; }
+  &.hero { justify-content: center; padding: 0 0 0 4.5cqw; max-width: 54cqw; height: 100%; }
 
   ul {
     list-style: none;
     margin: 0;
-    padding: 0 0 0 1.5cqw;
+    padding: 0 0 0 1cqw;
     display: flex;
     flex-direction: column;
-    gap: 1.3cqw;
+    gap: 0.8cqw;
   }
 }
 
@@ -539,9 +541,9 @@ pre.code {
 }
 
 .card.heading {
-  padding: 1.8cqw 2.8cqw 2cqw;
+  padding: 1.2cqw 2cqw 1.3cqw;
 
-  h2 { font-size: 5.2cqw; line-height: 1.05; color: var(--ink); text-wrap: balance; }
+  h2 { font-size: 3.8cqw; line-height: 1.05; color: var(--ink); text-wrap: balance; }
   h1 {
     font-size: 7cqw;
     line-height: 1;
@@ -550,7 +552,7 @@ pre.code {
     background-clip: text;
   }
   .subtitle { margin-top: 1.2cqw; font-size: 2.6cqw; color: #4f4258; max-width: none; }
-  h2 + .subtitle { font-family: var(--mono); font-size: 1.9cqw; }
+  h2 + .subtitle { font-family: var(--mono); font-size: 1.5cqw; margin-top: 0.6cqw; }
   .meta { margin-top: 1.6cqw; font-size: 1.9cqw; color: #5f5268; }
 }
 
@@ -561,8 +563,8 @@ pre.code {
 }
 
 .card.strip {
-  padding: 0.9cqw 2cqw;
-  font-size: 3.1cqw;
+  padding: 0.6cqw 1.4cqw;
+  font-size: 2.4cqw;
   line-height: 1.2;
   width: fit-content;
   max-width: 46cqw;
@@ -574,7 +576,7 @@ pre.code {
   &.shown { visibility: visible; animation: place 0.25s steps(1) both; }
 }
 
-.mono .card.strip { font-family: var(--mono); font-size: 2.3cqw; font-weight: 600; max-width: 50cqw; white-space: nowrap; }
+.mono .card.strip { font-family: var(--mono); font-size: 1.8cqw; font-weight: 600; max-width: 40cqw; white-space: nowrap; }
 
 @keyframes place {
   0% { scale: 1.18; translate: -1.5cqw -1cqw; rotate: calc(var(--r) - 3deg); opacity: 0.9; }

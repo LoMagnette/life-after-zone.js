@@ -37,9 +37,12 @@ const CONFETTI = Array.from({ length: 70 }, (_, i) => {
   imports: [NgTemplateOutlet, PaperDog, PaperMascot, PaperTree],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './paper-stage.scss',
-  host: { '[class.sepia]': 'state().sepia', 'aria-hidden': 'true' },
+  host: { '[class.sepia]': 'state().sepia', '[class.dusk]': 'state().dusk', 'aria-hidden': 'true' },
   template: `
     <div class="wall"></div>
+    @for (p of under(); track p.id) {
+      <ng-container [ngTemplateOutlet]="prop" [ngTemplateOutletContext]="{ $implicit: p }" />
+    }
     <div class="floor"></div>
     @for (p of back(); track p.id) {
       <ng-container [ngTemplateOutlet]="prop" [ngTemplateOutletContext]="{ $implicit: p }" />
@@ -53,7 +56,8 @@ const CONFETTI = Array.from({ length: 70 }, (_, i) => {
     <ng-template #prop let-p>
       <div
         [class]="'prop ' + p.kind"
-        [class.wall-hung]="p.kind === 'polaroid' || p.kind === 'sign'"
+        [class.wall-hung]="p.kind === 'polaroid' || p.kind === 'sign' || p.kind === 'sun'"
+        [class.dusk]="p.dusk"
         [class.shake]="p.shake"
         [class.pressed]="p.pressed"
         [class.busy]="p.busy"
@@ -136,6 +140,32 @@ const CONFETTI = Array.from({ length: 70 }, (_, i) => {
               <i class="roller" [style.left.%]="r"></i>
             }
           }
+          @case ('house') {
+            <svg viewBox="0 0 100 90">
+              <path d="M8 40 L50 6 L92 40 V88 H8 Z" class="wall" />
+              <path d="M2 44 L50 4 L98 44" class="roof" />
+              <path d="M34 88 V60 Q50 44 66 60 V88 Z" class="door" />
+            </svg>
+            @if (p.check) {
+              <b class="check">✓</b>
+            }
+            @if (p.tag) {
+              <span class="sticker">{{ p.tag }}</span>
+            }
+          }
+          @case ('sun') {
+            @for (r of rays; track $index) {
+              <i class="ray" [style.rotate.deg]="r"></i>
+            }
+            <i class="disc"></i>
+          }
+          @case ('umbrella') {
+            <i class="pole"></i>
+            <svg viewBox="0 0 200 70">
+              <path d="M4 66 Q100 -40 196 66 Q172 52 148 66 Q124 52 100 66 Q76 52 52 66 Q28 52 4 66 Z" />
+              <path d="M52 66 Q76 10 100 2 M148 66 Q124 10 100 2" class="seam" />
+            </svg>
+          }
           @case ('confetti') {
             @for (c of confetti; track $index) {
               <i
@@ -162,13 +192,15 @@ export class PaperStage {
   protected readonly stamp = computed(() => this.index() * 100 + this.beat());
   protected readonly confetti = CONFETTI;
   protected readonly rollers = [4, 16, 28, 40, 52, 64, 76, 88];
+  protected readonly rays = [0, 30, 60, 90, 120, 150];
 
   private timers: ReturnType<typeof setTimeout>[] = [];
 
   protected readonly props = computed(() =>
     Object.entries(this.state().props).map(([id, p]) => ({ id, ...p }) as PropState & { id: string }),
   );
-  protected readonly back = computed(() => this.props().filter((p) => !p.front));
+  protected readonly under = computed(() => this.props().filter((p) => p.under));
+  protected readonly back = computed(() => this.props().filter((p) => !p.front && !p.under));
   protected readonly front = computed(() => this.props().filter((p) => p.front));
 
   constructor() {

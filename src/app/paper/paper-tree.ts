@@ -93,20 +93,19 @@ const FLASH = 0.55;
     .sticker text { font: 700 12px var(--mono); text-anchor: middle; fill: #1d1220; }
     .counter {
       position: absolute;
-      left: 50%;
-      top: -9%;
-      translate: -50% 0;
+      left: 96%;
+      top: 8%;
       white-space: nowrap;
       font-family: var(--sans);
       font-weight: 700;
-      font-size: 1.6cqw;
+      font-size: 2cqw;
       color: #1d1220;
       background: #fbf6ea;
       border: 0.2cqw solid #1d1220;
       border-radius: 0.3cqw;
       padding: 0.3cqw 0.9cqw;
       box-shadow: 0.25cqw 0.35cqw 0 rgb(40 20 50 / 0.22);
-      rotate: -2deg;
+      rotate: 3deg;
       b { font-family: var(--mono); font-size: 1.15em; color: #c2185b; }
     }
   `,
