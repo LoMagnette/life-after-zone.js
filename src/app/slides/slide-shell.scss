@@ -526,6 +526,13 @@ pre.code {
   }
 }
 
+// Ombre des cartes en papier: l'épaisseur de la feuille (nette, serrée), puis la feuille décollée du fond
+// (douce, plus large), teintées du violet du décor plutôt que gris; un liseré clair sur le bord haut.
+$paper-lift:
+  0.1cqw 0.15cqw 0 rgb(70 30 90 / 0.35),
+  0.45cqw 0.8cqw 1.1cqw -0.15cqw rgb(70 30 90 / 0.28),
+  inset 0 0.12cqw 0 rgb(255 255 255 / 0.75);
+
 .card {
   --paper: #fbf6ea;
   --ink: #1d1220;
@@ -535,7 +542,7 @@ pre.code {
   background: var(--paper);
   border: 0.22cqw solid var(--ink);
   border-radius: 0.3cqw;
-  box-shadow: 0.35cqw 0.5cqw 0 rgb(40 20 50 / 0.22);
+  box-shadow: $paper-lift;
   rotate: var(--r);
   animation: place 0.25s steps(1) both;
 }
@@ -596,7 +603,7 @@ pre.code {
       border-radius: 0;
       border: 0.22cqw solid #1d1220;
       outline: 1.2cqw solid #fbf6ea;
-      box-shadow: 0 0 0 1.42cqw #1d1220, 0.6cqw 0.9cqw 0 1.4cqw rgb(40 20 50 / 0.22);
+      box-shadow: 0 0 0 1.42cqw #1d1220, 0.45cqw 0.9cqw 1.4cqw 1.3cqw rgb(70 30 90 / 0.28);
       rotate: -3deg;
     }
   }
@@ -607,7 +614,7 @@ pre.code {
     color: #1d1220;
     background: #fbf6ea;
     border: 0.2cqw solid #1d1220;
-    box-shadow: 0.3cqw 0.4cqw 0 rgb(40 20 50 / 0.22);
+    box-shadow: $paper-lift;
     animation: place 0.25s calc(1.4s + var(--i) * 0.25s) steps(1) both;
   }
 }
