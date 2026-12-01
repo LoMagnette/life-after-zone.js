@@ -2,7 +2,8 @@ import { Component, computed, effect, inject, input, signal, viewChild } from '@
 import { Router } from '@angular/router';
 import { ThreeScene } from '../three/three-scene';
 import { Deck } from '../deck';
-import { SLIDES } from './slides.data';
+import { SLIDES, beatsOf } from './slides.data';
+import { PaperStage } from '../paper/paper-stage';
 
 /** Pseudo-aléatoire déterministe dans [0, 1[, pour que l'animation soit toujours la même. */
 function pseudo(i: number, k: number): number {
@@ -12,12 +13,14 @@ function pseudo(i: number, k: number): number {
 
 @Component({
   selector: 'app-slide-shell',
-  imports: [ThreeScene],
+  imports: [ThreeScene, PaperStage],
   host: { '(document:keydown)': 'onKey($event)' },
   styleUrl: './slide-shell.scss',
   template: `
     <div class="viewport">
       <main class="stage" [class.has-notes]="showNotes()">
+        <!-- Le plateau en papier: commun à toutes les slides, il se transforme de l'une à l'autre. -->
+        <app-paper-stage [index]="index()" [beat]="beat()" />
         @if (slide(); as s) {
           @switch (s.kind) {
             @case ('title') {
@@ -107,18 +110,9 @@ function pseudo(i: number, k: number): number {
                 }
               </section>
             }
-            @case ('clay') {
-              <app-three-scene
-                class="bg clay-set"
-                [class.sepia]="s.tone === 'sepia'"
-                scene="stage"
-                [stage]="s.set"
-                [beat]="beat()"
-                [stopMotion]="true"
-                aria-hidden="true"
-              />
+            @case ('paper') {
               <!-- Cartes en papier posées sur le plateau: le titre, puis une ligne par étape. -->
-              <section class="slide clay" [class.hero]="s.hero">
+              <section class="slide paper" [class.hero]="s.hero">
                 <div class="card heading">
                   @if (s.hero) {
                     <h1>{{ s.title }}</h1>
@@ -140,7 +134,6 @@ function pseudo(i: number, k: number): number {
                   </ul>
                 }
               </section>
-              <div class="film" aria-hidden="true"></div>
             }
             @case ('workshop') {
               <app-three-scene class="bg" [scene]="s.scene" role="img" [attr.aria-label]="s.alt" />
@@ -370,10 +363,8 @@ export class SlideShell {
     return s?.kind === 'scene' && s.scene === 'tree';
   }
 
-  /** Nombre d'étapes (→) avant de passer à la slide suivante. Plateaux: une ligne de texte par étape. */
   private beats(s: (typeof SLIDES)[number] | undefined): number {
-    if (s?.kind === 'clay') return s.beats ?? s.items?.length ?? 0;
-    return s?.kind === 'stage' || s?.kind === 'code' ? (s.beats ?? 0) : 0;
+    return beatsOf(s);
   }
 
   /** Slide précédente; sur l'arbre en mode signaux, on revient d'abord à zone.js. */

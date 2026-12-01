@@ -45,13 +45,12 @@ export type Slide = Base &
     | { kind: 'code'; title?: string; file: string; code: string; caption?: string; stage?: string; beats?: number }
     | { kind: 'scene'; title?: string; alt?: string; scene: SceneName; hint?: string }
     /**
-     * Plateau « stop motion » (scripts de clay.ts): la mascotte et le bouvier jouent à droite, le texte est
-     * sur des cartes en papier à gauche. Une ligne de `items` apparaît par étape (→), sauf si `beats` dit autre chose.
-     * `hero`: grand titre (ouverture, fin). `mono`: lignes en police code. `tone`: virage sépia (souvenir).
+     * Slide en papier découpé: le texte sur des cartes à gauche (une ligne de `items` par étape, sauf si
+     * `beats` dit autre chose), le plateau commun derrière (voir paper/story.ts, indexé par `id`).
+     * `hero`: grand titre (ouverture, fin). `mono`: lignes en police code.
      */
     | {
-        kind: 'clay';
-        set: string;
+        kind: 'paper';
         title: string;
         subtitle?: string;
         meta?: string;
@@ -59,7 +58,6 @@ export type Slide = Base &
         beats?: number;
         hero?: boolean;
         mono?: boolean;
-        tone?: 'sepia';
       }
   );
 

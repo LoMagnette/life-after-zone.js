@@ -1,0 +1,190 @@
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { SLIDES, beatsOf } from '../slides/slides.data';
+import { FPS, PaperClock } from './clock';
+import { PaperDog } from './paper-dog';
+import { PaperMascot } from './paper-mascot';
+import { type Change, type PropState, START, type StageState, applyChange, resolve } from './story';
+
+const IDS = SLIDES.map((s) => s.id);
+const BEATS = (i: number) => beatsOf(SLIDES[i]);
+/** Durée par défaut d'un déplacement d'accessoire (s). */
+const MOVE = 0.75;
+
+/** Confettis: positions fixes, chute image par image (animation CSS en paliers). */
+const CONFETTI = Array.from({ length: 70 }, (_, i) => {
+  const r = (k: number) => {
+    const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453;
+    return x - Math.floor(x);
+  };
+  return {
+    x: r(1) * 100,
+    delay: -r(2) * 6,
+    dur: 4 + r(3) * 3,
+    rot: r(4) * 360,
+    color: ['#f11653', '#f637e3', '#8514f5', '#4be3a0', '#ffd54a', '#fbf6ea'][i % 6],
+  };
+});
+
+/**
+ * Le plateau en papier découpé, commun à toutes les slides: il reste en place quand on change de slide,
+ * et passe d'un état à l'autre (story.ts). Le chien et la mascotte marchent jusqu'à leur nouvelle place,
+ * les accessoires glissent image par image; les changements différés (`then`) suivent tout seuls.
+ */
+@Component({
+  selector: 'app-paper-stage',
+  imports: [NgTemplateOutlet, PaperDog, PaperMascot],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrl: './paper-stage.scss',
+  host: { '[class.sepia]': 'state().sepia', 'aria-hidden': 'true' },
+  template: `
+    <div class="wall"></div>
+    <div class="floor"></div>
+    @for (p of back(); track p.id) {
+      <ng-container [ngTemplateOutlet]="prop" [ngTemplateOutletContext]="{ $implicit: p }" />
+    }
+    <app-paper-mascot [state]="state().mascot" />
+    <app-paper-dog [state]="state().dog" [stamp]="stamp()" />
+    @for (p of front(); track p.id) {
+      <ng-container [ngTemplateOutlet]="prop" [ngTemplateOutletContext]="{ $implicit: p }" />
+    }
+
+    <ng-template #prop let-p>
+      <div
+        [class]="'prop ' + p.kind"
+        [class.wall-hung]="p.kind === 'polaroid' || p.kind === 'sign'"
+        [class.shake]="p.shake"
+        [class.pressed]="p.pressed"
+        [style.left.%]="p.x"
+        [style.top.%]="p.y"
+        [style.width.%]="p.w"
+        [style.height.%]="p.h"
+        [style.rotate.deg]="p.rot ?? 0"
+        [style.transition]="transition(p)"
+      >
+        @switch (p.kind) {
+          @case ('box') {
+            <i class="flap l"></i><i class="flap r"></i>
+            @if (p.label) {
+              <span class="label">{{ p.label }}</span>
+            }
+            @if (p.check) {
+              <b class="check">✓</b>
+            }
+            @if (p.tag) {
+              <span class="sticker">{{ p.tag }}</span>
+            }
+          }
+          @case ('crate') {
+            <i class="slat"></i><i class="slat"></i><i class="slat"></i>
+            <span class="label">{{ p.label }}</span>
+          }
+          @case ('polaroid') {
+            <img src="/slides/last-year.png" alt="" />
+            <span>{{ p.label }}</span>
+          }
+          @case ('flag') {
+            <i class="pole"></i><i class="cloth"></i>
+          }
+          @case ('button') {
+            <i class="cap"></i><i class="base"></i>
+          }
+          @case ('sign') {
+            <i class="string l"></i><i class="string r"></i>
+            <span>{{ p.label }}</span>
+          }
+          @case ('ball') {
+            <i class="sphere"></i>
+            <span class="label">{{ p.label }}</span>
+          }
+          @case ('scale') {
+            <span class="dial">{{ p.label }}</span>
+            <i class="plate"></i>
+          }
+          @case ('confetti') {
+            @for (c of confetti; track $index) {
+              <i
+                class="bit"
+                [style.left.%]="c.x"
+                [style.background]="c.color"
+                [style.animation-delay.s]="c.delay"
+                [style.animation-duration.s]="c.dur"
+                [style.rotate.deg]="c.rot"
+              ></i>
+            }
+          }
+        }
+      </div>
+    </ng-template>
+  `,
+})
+export class PaperStage {
+  readonly index = input.required<number>();
+  readonly beat = input.required<number>();
+
+  protected readonly state = signal<StageState>(START);
+  /** Change à chaque étape (pour relancer un aboiement). */
+  protected readonly stamp = computed(() => this.index() * 100 + this.beat());
+  protected readonly confetti = CONFETTI;
+
+  private timers: ReturnType<typeof setTimeout>[] = [];
+
+  protected readonly props = computed(() =>
+    Object.entries(this.state().props).map(([id, p]) => ({ id, ...p }) as PropState & { id: string }),
+  );
+  protected readonly back = computed(() => this.props().filter((p) => !p.front));
+  protected readonly front = computed(() => this.props().filter((p) => p.front));
+
+  constructor() {
+    const release = inject(PaperClock).acquire();
+    const destroyRef = inject(DestroyRef);
+    destroyRef.onDestroy(() => {
+      release();
+      this.clear();
+    });
+    const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let first = true;
+
+    effect(() => {
+      const index = this.index();
+      const beat = this.beat();
+      untracked(() => {
+        this.clear();
+        const { state, then } = resolve(IDS, index, beat, BEATS);
+        if (reduced) {
+          let s = state;
+          for (let t = then; t; t = t.then) s = applyChange(s, t);
+          this.state.set(s);
+          return;
+        }
+        // Première image: tout le monde hors champ, puis ils entrent en scène.
+        const delay = first ? 150 : 0;
+        first = false;
+        this.at(delay, () => this.state.set(state));
+        let wait = delay;
+        for (let t: Change['then'] = then; t; t = t.then) {
+          const step = t;
+          wait += step.after * 1000;
+          this.at(wait, () => this.state.update((s) => applyChange(s, step)));
+        }
+      });
+    });
+  }
+
+  /** Déplacement en paliers: une position par image (12/s), pas de glissé continu. */
+  protected transition(p: PropState): string {
+    const d = p.move ?? MOVE;
+    const n = Math.max(1, Math.round(d * FPS));
+    return ['left', 'top', 'width', 'height'].map((k) => `${k} ${d}s steps(${n})`).join(', ');
+  }
+
+  private at(ms: number, fn: () => void): void {
+    if (ms <= 0) fn();
+    else this.timers.push(setTimeout(fn, ms));
+  }
+
+  private clear(): void {
+    this.timers.forEach(clearTimeout);
+    this.timers = [];
+  }
+}

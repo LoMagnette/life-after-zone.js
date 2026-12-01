@@ -1,0 +1,84 @@
+// Ancré par le bas, au milieu: (left, top) = le point au sol sous le chien.
+:host {
+  position: absolute;
+  display: block;
+  translate: -50% -100%;
+  pointer-events: none;
+  // Découpé dans du papier: une ombre nette, légèrement décalée.
+  filter: drop-shadow(0.35cqw 0.5cqw 0 rgb(40 20 50 / 0.22));
+}
+
+:host(.flip) img { scale: -1 1; }
+
+img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  visibility: hidden;
+  &.on { visibility: visible; }
+}
+
+.lid {
+  position: absolute;
+  top: 18.6%;
+  width: 6%;
+  height: 4%;
+  translate: -50% 0;
+  border-radius: 50% 50% 45% 45%;
+  background: #3b3c44;
+  border-bottom: 0.25cqw solid #111;
+}
+
+.z {
+  position: absolute;
+  font-family: var(--sans);
+  font-weight: 800;
+  color: #4a3f73;
+  background: #fbf6ea;
+  padding: 0 0.3em;
+  border-radius: 0.2em;
+  box-shadow: 0.15cqw 0.2cqw 0 rgb(40 20 50 / 0.25);
+}
+
+.bubble,
+.tag {
+  position: absolute;
+  font-family: var(--sans);
+  font-weight: 800;
+  white-space: nowrap;
+  color: #2a2230;
+  background: #fbf6ea;
+  box-shadow: 0.2cqw 0.3cqw 0 rgb(40 20 50 / 0.25);
+}
+
+.bubble {
+  left: 62%;
+  top: -16%;
+  font-size: 2.2cqw;
+  padding: 0.5cqw 1.3cqw;
+  border: 0.3cqw solid #2a2230;
+  border-radius: 50%;
+  rotate: 6deg;
+  animation: place 0.25s steps(1) both;
+}
+
+.tag {
+  left: 50%;
+  top: 44%;
+  translate: -50% 0;
+  font-family: var(--mono);
+  font-size: 1.3cqw;
+  padding: 0.3cqw 0.8cqw;
+  border-radius: 0.4cqw;
+  background: #ffe36e;
+  border: 0.2cqw solid #2a2230;
+  rotate: -5deg;
+}
+
+@keyframes place {
+  0% { scale: 1.35; opacity: 0.6; }
+  33% { scale: 1.08; }
+  66% { scale: 1; }
+}

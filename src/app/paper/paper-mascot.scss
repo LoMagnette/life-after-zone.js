@@ -1,0 +1,32 @@
+:host {
+  position: absolute;
+  display: block;
+  aspect-ratio: 270 / 260;
+  translate: -50% -96%;
+  pointer-events: none;
+  filter: drop-shadow(0.35cqw 0.5cqw 0 rgb(40 20 50 / 0.22));
+}
+
+svg { width: 100%; height: 100%; overflow: visible; display: block; }
+
+$ink: #1d1220;
+
+.left { fill: #e81ff0; }
+.right { fill: #ff1a7f; }
+.rim { fill: #d4007a; }
+.outline { fill: none; stroke: $ink; stroke-width: 6; stroke-linejoin: round; }
+.frame { fill: #f0157f; stroke: $ink; stroke-width: 3; stroke-linejoin: round; }
+.face { fill: #f3eafb; stroke: $ink; stroke-width: 3; stroke-linejoin: round; }
+
+.limb-line { fill: none; stroke: $ink; stroke-width: 22; stroke-linecap: round; }
+.limb { fill: none; stroke: #e9dcfa; stroke-width: 15; stroke-linecap: round; }
+.hand, .shoe { fill: #f0157f; stroke: $ink; stroke-width: 4; }
+
+.eye { fill: $ink; }
+.brow { fill: #f0157f; stroke: $ink; stroke-width: 2; }
+.mouth { fill: #e8173f; stroke: $ink; stroke-width: 3; stroke-linejoin: round; }
+.line { fill: none; stroke: $ink; stroke-width: 4; stroke-linecap: round; }
+.shades { fill: #1d1220; }
+.drop { fill: #8fd3ff; stroke: $ink; stroke-width: 2.5; }
+.glass { fill: rgb(255 255 255 / 0.6); stroke: $ink; stroke-width: 3; stroke-linejoin: round; }
+.book { fill: #4be3a0; stroke: $ink; stroke-width: 4; stroke-linejoin: round; }
