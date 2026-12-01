@@ -155,6 +155,8 @@ function typing(word: string, next: NonNullable<Change['then']>): NonNullable<Ch
 
 /** La machine à migrer: un colis entre à gauche, ressort à droite avec son nouveau code. */
 const BELT_Y = GROUND - 3;
+/** Centre de la machine: au milieu du plateau. Le tapis, l'entrée, la sortie et les personnages en dépendent. */
+const MACHINE_X = 50;
 /** Papier cadeau des colis migrés, un par schematic. */
 const WRAP: Record<string, string> = { m1: '#e8384f', m2: '#2fb67c', m3: '#3d8bfd' };
 
@@ -163,18 +165,18 @@ function migrate(id: string, before: string, after: string, previous?: string): 
   return {
     props: {
       ...(previous ? { [previous]: { x: 124, move: 1.2 } } : {}),
-      [id]: { kind: 'box', x: 52, y: BELT_Y, w: 10, h: 10, label: before, front: false },
+      [id]: { kind: 'box', x: MACHINE_X - 16, y: BELT_Y, w: 10, h: 10, label: before, front: false },
     },
     mascot: { pose: 'point' },
     then: {
       after: 0.4,
-      props: { [id]: { x: 68, move: 1.1 } },
+      props: { [id]: { x: MACHINE_X, move: 1.1 } },
       then: {
         after: 1.3,
         props: { machine: { busy: true } },
         then: {
           after: 1.1,
-          props: { machine: { busy: false }, [id]: { x: 85, label: after, move: 1.0, check: true, gift: WRAP[id] } },
+          props: { machine: { busy: false }, [id]: { x: MACHINE_X + 17, label: after, move: 1.0, check: true, gift: WRAP[id] } },
           dog: { pose: 'wag' },
         },
       },
@@ -298,14 +300,14 @@ export const STORY: Record<string, Change[]> = {
         poster: null,
         chip: null,
       },
-      dog: { x: 95, y: GROUND, pose: 'sit', h: 26, tag: undefined },
-      mascot: { x: 42, pose: 'idle', mood: 'proud', h: 30 },
+      dog: { x: MACHINE_X + 27, y: GROUND, pose: 'sit', h: 26, tag: undefined },
+      mascot: { x: MACHINE_X - 26, pose: 'idle', mood: 'proud', h: 30 },
       // La machine (devant les personnages) n'arrive qu'une fois qu'ils ont traversé le plateau.
       then: {
         after: 1.8,
         props: {
-          belt: { kind: 'belt', x: 70, y: GROUND, w: 52 },
-          machine: { kind: 'machine', x: 68, y: GROUND - 2, w: 17, h: 42, front: true },
+          belt: { kind: 'belt', x: MACHINE_X + 2, y: GROUND, w: 52 },
+          machine: { kind: 'machine', x: MACHINE_X, y: GROUND - 2, w: 17, h: 42, front: true },
         },
       },
     },
