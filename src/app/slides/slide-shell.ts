@@ -107,6 +107,41 @@ function pseudo(i: number, k: number): number {
                 }
               </section>
             }
+            @case ('clay') {
+              <app-three-scene
+                class="bg clay-set"
+                [class.sepia]="s.tone === 'sepia'"
+                scene="stage"
+                [stage]="s.set"
+                [beat]="beat()"
+                [stopMotion]="true"
+                aria-hidden="true"
+              />
+              <!-- Cartes en papier posées sur le plateau: le titre, puis une ligne par étape. -->
+              <section class="slide clay" [class.hero]="s.hero">
+                <div class="card heading">
+                  @if (s.hero) {
+                    <h1>{{ s.title }}</h1>
+                  } @else {
+                    <h2>{{ s.title }}</h2>
+                  }
+                  @if (s.subtitle) {
+                    <p class="subtitle">{{ s.subtitle }}</p>
+                  }
+                  @if (s.meta) {
+                    <p class="meta">{{ s.meta }}</p>
+                  }
+                </div>
+                @if (s.items) {
+                  <ul [class.mono]="s.mono">
+                    @for (item of s.items; track $index; let i = $index) {
+                      <li class="card strip" [class.shown]="i < beat()">{{ item }}</li>
+                    }
+                  </ul>
+                }
+              </section>
+              <div class="film" aria-hidden="true"></div>
+            }
             @case ('workshop') {
               <app-three-scene class="bg" [scene]="s.scene" role="img" [attr.aria-label]="s.alt" />
             }
@@ -335,11 +370,16 @@ export class SlideShell {
     return s?.kind === 'scene' && s.scene === 'tree';
   }
 
+  /** Nombre d'étapes (→) avant de passer à la slide suivante. Plateaux: une ligne de texte par étape. */
+  private beats(s: (typeof SLIDES)[number] | undefined): number {
+    if (s?.kind === 'clay') return s.beats ?? s.items?.length ?? 0;
+    return s?.kind === 'stage' || s?.kind === 'code' ? (s.beats ?? 0) : 0;
+  }
+
   /** Slide précédente; sur l'arbre en mode signaux, on revient d'abord à zone.js. */
   protected previous(): void {
     if (this.isTreeSlide() && this.treeMode() === 'signal') return this.treeMode.set('zone');
-    const kind = this.slide()?.kind;
-    if ((kind === 'stage' || kind === 'code') && this.beat() > 0) return this.beat.update((b) => b - 1);
+    if (this.beats(this.slide()) > 0 && this.beat() > 0) return this.beat.update((b) => b - 1);
     this.go(this.index());
   }
 
@@ -347,7 +387,7 @@ export class SlideShell {
   protected next(): void {
     if (this.isTreeSlide() && this.treeMode() === 'zone') return this.treeMode.set('signal');
     const s = this.slide();
-    if ((s?.kind === 'stage' || s?.kind === 'code') && this.beat() < (s.beats ?? 0)) return this.beat.update((b) => b + 1);
+    if (this.beat() < this.beats(s)) return this.beat.update((b) => b + 1);
     const target = this.index() + 2;
     const kind = this.slide()?.kind;
     if ((kind !== 'memory' && kind !== 'ask' && kind !== 'workshop') || this.exiting) return this.go(target);

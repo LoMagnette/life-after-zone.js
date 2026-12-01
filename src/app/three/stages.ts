@@ -56,22 +56,22 @@ export const STAGES: Record<string, () => StageScript> = {
 type ThreeModule = typeof import('three');
 
 // ---------------------------------------------------------------- outils
-const clamp01 = (x: number) => Math.min(Math.max(x, 0), 1);
-const ease = (x: number) => {
+export const clamp01 = (x: number) => Math.min(Math.max(x, 0), 1);
+export const ease = (x: number) => {
   const t = clamp01(x);
   return t * t * (3 - 2 * t);
 };
-const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
+export const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
 /** 0 → 1 avec un rebond élastique (apparition « pop »). */
-const pop = (x: number) => {
+export const pop = (x: number) => {
   const t = clamp01(x);
   return t === 0 ? 0.001 : 1 - Math.exp(-t * 6) * Math.cos(t * 12);
 };
 /** Une échelle jamais nulle (three.js n'aime pas les matrices dégénérées). */
-const size = (k: number) => Math.max(k, 0.001);
+export const size = (k: number) => Math.max(k, 0.001);
 
 /** Pose de base, à surcharger: debout, de face, bras au repos. */
-function stand(rig: StageRig, x: number, turn = 0): void {
+export function stand(rig: StageRig, x: number, turn = 0): void {
   rig.pivot.position.set(x, rig.baseY, 0);
   rig.pivot.rotation.set(0, turn, 0);
   rig.body.rotation.set(0, 0, 0);
@@ -82,7 +82,7 @@ function stand(rig: StageRig, x: number, turn = 0): void {
 }
 
 /** Marche: petits sauts et jambes alternées (amount 0..1). Retourne la hauteur du saut. */
-function walkCycle(rig: StageRig, t: number, amount: number): number {
+export function walkCycle(rig: StageRig, t: number, amount: number): number {
   const step = Math.sin(Math.PI * t * STEP_RATE);
   rig.uniforms.uLegs.value.set(Math.max(0, step) * amount, Math.max(0, -step) * amount);
   rig.uniforms.uArmA.value += step * 0.3 * amount;
@@ -92,7 +92,7 @@ function walkCycle(rig: StageRig, t: number, amount: number): number {
 }
 
 /** Déplacement de `from` à `to` entre t0 et t1 en marchant (départ et arrêt en douceur). */
-function walkTo(rig: StageRig, t: number, t0: number, t1: number, from: number, to: number): void {
+export function walkTo(rig: StageRig, t: number, t0: number, t1: number, from: number, to: number): void {
   const k = clamp01((t - t0) / (t1 - t0));
   rig.pivot.position.x = lerp(from, to, ease(k));
   const walking = t > t0 && t < t1 ? Math.sin(Math.PI * k) : 0;
@@ -103,7 +103,7 @@ function walkTo(rig: StageRig, t: number, t0: number, t1: number, from: number, 
  * Un bras « rigide » qui suit le bras du shader (même épaule, même angle), avec un support à la main
  * mesuré en unités du monde et gardé droit: on y pose les objets tenus.
  */
-function hand(rig: StageRig, side: 'A' | 'B'): { holder: T.Group; sync(upright?: boolean): void } {
+export function hand(rig: StageRig, side: 'A' | 'B'): { holder: T.Group; sync(upright?: boolean): void } {
   const { THREE } = rig;
   const shoulder = side === 'A' ? rig.shoulderA : rig.shoulderB;
   const grip = side === 'A' ? rig.gripA : rig.gripB;
@@ -127,11 +127,11 @@ function hand(rig: StageRig, side: 'A' | 'B'): { holder: T.Group; sync(upright?:
   };
 }
 
-type Draw = (ctx: CanvasRenderingContext2D, W: number, H: number) => void;
-type Sign = T.Mesh & { redraw(draw?: Draw): void };
+export type Draw = (ctx: CanvasRenderingContext2D, W: number, H: number) => void;
+export type Sign = T.Mesh & { redraw(draw?: Draw): void };
 
 /** Un panneau plat dessiné sur un canvas (texte, icônes), en unités du monde (128 px par unité). */
-function sign(THREE: ThreeModule, opts: { w: number; h: number; draw: Draw; lit?: boolean }): Sign {
+export function sign(THREE: ThreeModule, opts: { w: number; h: number; draw: Draw; lit?: boolean }): Sign {
   const W = Math.round(opts.w * 128);
   const H = Math.round(opts.h * 128);
   const canvas = document.createElement('canvas');
@@ -158,16 +158,16 @@ function sign(THREE: ThreeModule, opts: { w: number; h: number; draw: Draw; lit?
   return mesh;
 }
 
-function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number): void {
+export function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number): void {
   ctx.beginPath();
   ctx.roundRect(x, y, w, h, r);
 }
 
-const SANS = 'Dosis, system-ui, sans-serif';
-const MONO = '"JetBrains Mono", ui-monospace, monospace';
+export const SANS = 'Dosis, system-ui, sans-serif';
+export const MONO = '"JetBrains Mono", ui-monospace, monospace';
 
 /** Police qui tient dans `maxW` px: on part de `px` et on réduit si besoin. */
-function fitFont(ctx: CanvasRenderingContext2D, text: string, weight: number, px: number, family: string, maxW: number): void {
+export function fitFont(ctx: CanvasRenderingContext2D, text: string, weight: number, px: number, family: string, maxW: number): void {
   ctx.font = `${weight} ${px}px ${family}`;
   const w = ctx.measureText(text).width;
   if (w > maxW) ctx.font = `${weight} ${Math.floor((px * maxW) / w)}px ${family}`;
@@ -218,30 +218,30 @@ function fall(obj: T.Object3D, f: Falling, dt: number, floor = FLOOR_Y): void {
 }
 
 /** Visage + clignement. */
-function look(rig: StageRig, expr: Expression, blink = true): void {
+export function look(rig: StageRig, expr: Expression, blink = true): void {
   rig.face.set(expr, blink ? rig.blink : 0);
 }
 
 /** Décale les yeux d'une expression (regarder vers un point). */
-function gaze(expr: Expression, dx: number, dy: number): Expression {
+export function gaze(expr: Expression, dx: number, dy: number): Expression {
   return expr.map((f, i) => (i === 2 || i === 3 ? [f[0] + dx, f[1] + dy, f[2], f[3], f[4]] : f)) as unknown as Expression;
 }
 
-const HAPPY: Expression = [
+export const HAPPY: Expression = [
   [0, 1.2, 1, 1, 0.05],
   [0, 1.2, 1, 1, -0.05],
   [0, 0.4, 1, 0.75, 0],
   [0, 0.4, 1, 0.75, 0],
   [0, 0.3, 1.15, 1.05, 0],
 ];
-const TIRED: Expression = [
+export const TIRED: Expression = [
   [0, -0.6, 1, 1, -0.12],
   [0, -0.6, 1, 1, 0.12],
   [0, -0.6, 1, 0.45, 0],
   [0, -0.6, 1, 0.45, 0],
   [0, -0.2, 0.7, 0.55, 0],
 ];
-const STRAIN: Expression = [
+export const STRAIN: Expression = [
   [0.4, -1, 1, 1, -0.3],
   [-0.4, -1, 1, 1, 0.3],
   [0, -0.3, 1.1, 0.25, 0],
@@ -249,7 +249,7 @@ const STRAIN: Expression = [
   [0, -0.6, 0.9, 0.45, 0],
 ];
 /** « Non. »: sourcils froncés, bouche pincée (le videur). */
-const STERN: Expression = [
+export const STERN: Expression = [
   [0.5, -0.8, 1, 1, -0.25],
   [-0.5, -0.8, 1, 1, 0.25],
   [0, 0, 1, 0.8, 0],
@@ -954,7 +954,7 @@ function config(): StageScript {
 
 // ---------------------------------------------------------------- accessoires partagés
 /** Cocktail (coupe, boisson rose, rondelle d'orange, paille, ombrelle), en unités du monde, pied à l'origine. */
-function cocktail(THREE: ThreeModule): T.Group {
+export function cocktail(THREE: ThreeModule): T.Group {
   const g = new THREE.Group();
   const glass = new THREE.MeshStandardMaterial({
     color: 0xffffff,
@@ -987,7 +987,7 @@ function cocktail(THREE: ThreeModule): T.Group {
 }
 
 /** Lunettes de soleil posées sur les yeux (enfant du maillage, unités du modèle). */
-function sunglasses(rig: StageRig, frameColor: number): T.Group {
+export function sunglasses(rig: StageRig, frameColor: number): T.Group {
   const { THREE } = rig;
   const g = new THREE.Group();
   const frame = new THREE.MeshStandardMaterial({ color: frameColor, roughness: 0.35 });

@@ -1,10 +1,12 @@
 [
   {
     "id": "title",
-    "kind": "title",
+    "kind": "clay",
+    "set": "clay-title",
     "title": "Angular sans Zone",
     "subtitle": "Quand le futur devient la valeur par défaut",
     "meta": "Loïc Magnette · BeJUG",
+    "hero": true,
     "notes": "Accueil. C'est la suite de 'Faster, Lighter, Stronger'. Ce soir: comment on arrive à une app Angular sans zone.js, et ce qu'Angular 21 et 22 changent pour nous."
   },
   {
@@ -13,20 +15,45 @@
     "title": "Loïc Magnette",
     "photo": "/images/lma-2026.jpg",
     "facts": [
-      { "icon": "/images/icon-dev.png", "text": "Java & Angular" },
-      { "icon": "/images/icon-family.png", "text": "Papa" },
-      { "icon": "/images/icon-dog.png", "text": "Bouvier des Flandres" },
-      { "icon": "/images/bejug-duke.png", "text": "Co-orga du BeJUG" }
+      {
+        "icon": "/images/icon-dev.png",
+        "text": "Java & Angular"
+      },
+      {
+        "icon": "/images/icon-family.png",
+        "text": "Papa"
+      },
+      {
+        "icon": "/images/icon-dog.png",
+        "text": "Bouvier des Flandres"
+      },
+      {
+        "icon": "/images/bejug-duke.png",
+        "text": "Co-orga du BeJUG"
+      }
     ],
     "socials": [
-      { "icons": ["/images/bluesky.png", "/images/github.png", "/images/linkedin.png"], "text": "@LoMagnette" },
-      { "icons": ["/images/globe.png"], "text": "lomagnette.github.io" }
+      {
+        "icons": [
+          "/images/bluesky.png",
+          "/images/github.png",
+          "/images/linkedin.png"
+        ],
+        "text": "@LoMagnette"
+      },
+      {
+        "icons": [
+          "/images/globe.png"
+        ],
+        "text": "lomagnette.github.io"
+      }
     ],
     "notes": "30 secondes. Ne pas s'attarder."
   },
   {
     "id": "last-year",
-    "kind": "bullets",
+    "kind": "clay",
+    "set": "clay-idle-swap",
     "title": "L'an dernier",
     "items": [
       "DevDay 2025, Mons : Faster, Lighter, Stronger",
@@ -34,11 +61,13 @@
       "Un commit par étape",
       "Le dernier commit : zoneless"
     ],
+    "tone": "sepia",
     "notes": "Résumé rapide, 30 secondes max. Le dernier commit du repo précédent était 'zoneless'. Aujourd'hui: ce qu'il y a derrière, et comment y arriver sur un vrai projet."
   },
   {
     "id": "zonejs",
-    "kind": "bullets",
+    "kind": "clay",
+    "set": "clay-zone",
     "title": "Zone.js",
     "items": [
       "Patche setTimeout, Promise, les événements… tout",
@@ -51,7 +80,8 @@
   },
   {
     "id": "signals",
-    "kind": "bullets",
+    "kind": "clay",
+    "set": "clay-signals",
     "title": "Les signaux, sous toutes leurs formes",
     "items": [
       "signal() · computed() · linkedSignal()",
@@ -65,7 +95,8 @@
   },
   {
     "id": "signal-forms",
-    "kind": "bullets",
+    "kind": "clay",
+    "set": "clay-idle",
     "title": "Signal Forms",
     "items": [
       "Le modèle est un signal : la source de vérité",
@@ -79,7 +110,8 @@
   },
   {
     "id": "schematics",
-    "kind": "bullets",
+    "kind": "clay",
+    "set": "clay-idle-lie",
     "title": "Les schematics font le gros du travail",
     "items": [
       "ng generate @angular/core:control-flow",
@@ -88,11 +120,13 @@
       "ng generate @angular/core:output-migration",
       "ng generate @angular/core:signal-queries-migration"
     ],
+    "mono": true,
     "notes": "Ou ng generate @angular/core:signals pour les trois dernières d'un coup. Relire le diff: certaines propriétés sont ignorées quand la migration n'est pas sûre (option --best-effort-mode pour forcer). Un schematic à la fois, un commit par schematic."
   },
   {
     "id": "zoneless-21",
-    "kind": "bullets",
+    "kind": "clay",
+    "set": "clay-zoneless",
     "title": "Angular 21 : zoneless par défaut",
     "items": [
       "Nouveau projet : plus de zone.js",
@@ -105,7 +139,8 @@
   },
   {
     "id": "onpush-22",
-    "kind": "bullets",
+    "kind": "clay",
+    "set": "clay-onpush",
     "title": "Angular 22 : OnPush par défaut",
     "items": [
       "La stratégie par défaut devient OnPush",
@@ -119,7 +154,8 @@
   },
   {
     "id": "signal-full",
-    "kind": "bullets",
+    "kind": "clay",
+    "set": "clay-relax",
     "title": "Et si on est déjà tout en signaux ?",
     "items": [
       "Presque rien ne change",
@@ -132,7 +168,8 @@
   },
   {
     "id": "service",
-    "kind": "bullets",
+    "kind": "clay",
+    "set": "clay-service",
     "title": "@Service()",
     "items": [
       "@Injectable({ providedIn: 'root' }) → @Service()",
@@ -144,7 +181,8 @@
   },
   {
     "id": "http",
-    "kind": "bullets",
+    "kind": "clay",
+    "set": "clay-fetch",
     "title": "HTTP : ce qui change",
     "items": [
       "HttpClient utilise fetch par défaut",
@@ -158,7 +196,8 @@
   },
   {
     "id": "plan",
-    "kind": "bullets",
+    "kind": "clay",
+    "set": "clay-stairs",
     "title": "Le plan de migration",
     "items": [
       "ng update : une version majeure à la fois",
@@ -171,7 +210,8 @@
   },
   {
     "id": "conclusion",
-    "kind": "bullets",
+    "kind": "clay",
+    "set": "clay-idle-swap",
     "title": "À retenir",
     "items": [
       "Dire à Angular quand ça change : les signaux",
@@ -183,7 +223,8 @@
   },
   {
     "id": "references",
-    "kind": "bullets",
+    "kind": "clay",
+    "set": "clay-idle-lie",
     "title": "Références",
     "items": [
       "angular.dev/guide/zoneless",
@@ -192,14 +233,17 @@
       "angular.dev/ai/mcp",
       "github.com/LoMagnette"
     ],
+    "mono": true,
     "notes": "VÉRIFIER chaque URL avant le talk. Ajouter le lien du repo de la démo."
   },
   {
     "id": "feedback",
-    "kind": "title",
+    "kind": "clay",
+    "set": "clay-merci",
     "title": "Merci !",
     "subtitle": "Vos retours m'intéressent",
     "meta": "@LoMagnette · lomagnette.github.io",
+    "hero": true,
     "notes": "Questions. Donner du feedback, pas seulement à moi, à tous les speakers. Ajouter le QR code / lien de feedback de l'événement."
   }
 ]

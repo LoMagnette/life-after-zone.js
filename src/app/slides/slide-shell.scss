@@ -500,3 +500,140 @@ pre.code {
   opacity: 0.45;
   z-index: 5;
 }
+
+// ---------------------------------------------------------------- plateau « stop motion »
+// Le décor 3D (clay.ts) tourne à 12 images/s; les cartes en papier « bougent » au même rythme:
+// chaque animation avance par paliers d'un douzième de seconde (steps), jamais en continu.
+.clay-set.sepia { filter: sepia(0.8) saturate(0.75) contrast(1.05) brightness(0.95); }
+
+.slide.clay {
+  justify-content: flex-start;
+  align-items: flex-start;
+  gap: 1.3cqw;
+
+  ul { margin: 0; }
+  padding: 4.5cqw 0 0 4.5cqw;
+  max-width: 50cqw;
+  animation: none;
+
+  &.hero { justify-content: center; padding-top: 0; max-width: 54cqw; }
+
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0 0 0 1.5cqw;
+    display: flex;
+    flex-direction: column;
+    gap: 1cqw;
+  }
+}
+
+.card {
+  --paper: #f7f0e1;
+  --ink: #2a2230;
+  --r: -0.6deg;
+  position: relative;
+  color: var(--ink);
+  background:
+    radial-gradient(120% 90% at 20% 0%, rgb(255 255 255 / 0.6), transparent 60%),
+    linear-gradient(180deg, #faf5ea, var(--paper));
+  border-radius: 0.25cqw;
+  box-shadow:
+    0 0.15cqw 0 rgb(80 50 30 / 0.15),
+    0.4cqw 0.9cqw 1.6cqw rgb(25 5 30 / 0.45);
+  rotate: var(--r);
+  animation: boil 0.25s steps(1) infinite;
+
+  // Un bout de scotch en haut à gauche.
+  &::before {
+    content: '';
+    position: absolute;
+    top: -0.9cqw;
+    left: 1.6cqw;
+    width: 5cqw;
+    height: 1.6cqw;
+    background: rgb(255 248 220 / 0.55);
+    box-shadow: 0 0.1cqw 0.3cqw rgb(0 0 0 / 0.15);
+    rotate: -4deg;
+  }
+}
+
+.card.heading {
+  padding: 2cqw 3cqw 2.2cqw;
+
+  h2 { font-size: 4.4cqw; line-height: 1.05; color: var(--ink); text-wrap: balance; }
+  h1 {
+    font-size: 7cqw;
+    line-height: 1;
+    background: var(--ng-gradient);
+    -webkit-background-clip: text;
+    background-clip: text;
+  }
+  .subtitle { margin-top: 1.2cqw; font-size: 2.6cqw; color: #5a4c62; max-width: none; }
+  .meta { margin-top: 1.6cqw; font-size: 1.9cqw; color: #6b5d72; }
+}
+
+.card.strip,
+.card.strip:first-child {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.card.strip {
+  padding: 0.9cqw 2cqw;
+  font-size: 2.3cqw;
+  line-height: 1.2;
+  font-weight: 600;
+  width: fit-content;
+  max-width: 46cqw;
+  visibility: hidden;
+  &::before { width: 3cqw; height: 1.1cqw; top: -0.6cqw; }
+  &:nth-child(3n + 1) { --r: 0.5deg; }
+  &:nth-child(3n + 2) { --r: -0.8deg; margin-left: 1cqw; }
+  &:nth-child(3n) { --r: 0.2deg; margin-left: 0.4cqw; }
+
+  // Posée image par image: trop grande, puis presque, puis à sa place.
+  &.shown {
+    visibility: visible;
+    animation:
+      place 0.25s steps(1) both,
+      boil 0.25s 0.25s steps(1) infinite;
+  }
+}
+
+.mono .card.strip { font-family: var(--mono); font-size: 1.55cqw; font-weight: 500; max-width: 50cqw; white-space: nowrap; }
+
+@keyframes boil {
+  0% { translate: 0 0; rotate: var(--r); }
+  33% { translate: 0.04cqw -0.03cqw; rotate: calc(var(--r) + 0.2deg); }
+  66% { translate: -0.03cqw 0.03cqw; rotate: calc(var(--r) - 0.15deg); }
+}
+
+@keyframes place {
+  0% { scale: 1.18; translate: -1.5cqw -1cqw; rotate: calc(var(--r) - 3deg); opacity: 0.9; }
+  33% { scale: 1.05; translate: -0.4cqw -0.2cqw; rotate: calc(var(--r) + 1deg); }
+  66% { scale: 1; translate: 0 0; rotate: var(--r); }
+}
+
+// Grain de pellicule et vignette par-dessus tout le plateau.
+.film {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 75% 70% at 50% 45%, transparent 55%, rgb(20 5 20 / 0.45) 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.45 0 0 0 0 0.4 0 0 0 0.35 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  mix-blend-mode: overlay;
+  animation: grain 0.25s steps(1) infinite;
+}
+
+@keyframes grain {
+  0% { background-position: 0 0, 0 0; }
+  33% { background-position: 0 0, -60px 40px; }
+  66% { background-position: 0 0, 80px -30px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card, .card.strip.shown, .film { animation: none; }
+}

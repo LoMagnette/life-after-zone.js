@@ -44,6 +44,23 @@ export type Slide = Base &
     /** Code; avec `stage`, une mascotte joue l'idée à droite (étapes: `beats`), le code reste à gauche. */
     | { kind: 'code'; title?: string; file: string; code: string; caption?: string; stage?: string; beats?: number }
     | { kind: 'scene'; title?: string; alt?: string; scene: SceneName; hint?: string }
+    /**
+     * Plateau « stop motion » (scripts de clay.ts): la mascotte et le bouvier jouent à droite, le texte est
+     * sur des cartes en papier à gauche. Une ligne de `items` apparaît par étape (→), sauf si `beats` dit autre chose.
+     * `hero`: grand titre (ouverture, fin). `mono`: lignes en police code. `tone`: virage sépia (souvenir).
+     */
+    | {
+        kind: 'clay';
+        set: string;
+        title: string;
+        subtitle?: string;
+        meta?: string;
+        items?: string[];
+        beats?: number;
+        hero?: boolean;
+        mono?: boolean;
+        tone?: 'sepia';
+      }
   );
 
 /** Forme du fichier JSON: le code est stocké ligne par ligne pour rester lisible. */
