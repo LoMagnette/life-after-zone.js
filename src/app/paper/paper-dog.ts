@@ -4,10 +4,18 @@ import type { DogState } from './story';
 
 const WALK = [1, 2, 3, 4, 5, 6].map((n) => `/bouvier/walk-${n}.png`);
 const SIT = [1, 2, 3, 4, 5, 6].map((n) => `/bouvier/sit-${n}.png`);
+/** Dodo: debout, se baisse, couché (deux images: il respire), ouvre un œil, se relève. */
+const SLEEP = [1, 2, 3, 4, 5, 6].map((n) => `/bouvier/sleep-${n}.png`);
 /** Proportions des images (largeur / hauteur) et hauteur du chien qui marche par rapport au chien assis. */
 const SIT_RATIO = 447 / 496;
 const WALK_RATIO = 490 / 377;
 const WALK_SCALE = 0.78;
+/** Images du dodo: même cadrage pour les six (le sol au même endroit); debout, il a la taille du chien qui marche. */
+const SLEEP_RATIO = 463 / 360;
+const SLEEP_SCALE = WALK_SCALE * (386 / 378);
+/** Se coucher (images 1, 2), puis couché; se réveiller (5, 6). Durées en secondes. */
+const LIE_DOWN = [0.25, 0.6];
+const GET_UP = [0.35, 0.7];
 
 /**
  * Le bouvier, en dessins image par image (public/bouvier): six images de marche (de profil, vers la droite)
@@ -31,10 +39,10 @@ const WALK_SCALE = 0.78;
     @for (src of sit; track src; let i = $index) {
       <img [src]="src" alt="" [class.on]="frame() === 's' + i" />
     }
+    @for (src of sleep; track src; let i = $index) {
+      <img [src]="src" alt="" [class.on]="frame() === 'z' + i" />
+    }
     @if (asleep()) {
-      <!-- Paupières fermées, posées sur les yeux du dessin assis. -->
-      <i class="lid" style="left: 44.3%"></i>
-      <i class="lid" style="left: 58.8%"></i>
       @for (z of zzz(); track $index) {
         <b class="z" [style.left.%]="z.x" [style.top.%]="z.y" [style.font-size.cqw]="z.size">z</b>
       }
@@ -56,9 +64,14 @@ export class PaperDog {
   private readonly clock = inject(PaperClock);
   private readonly mover = new Mover(32);
   private barkAt = 0;
+  /** Dernière pose vue, et le moment où il a quitté le dodo (pour jouer le réveil). */
+  private lastPose: DogState['pose'] | undefined;
+  private wokeAt = -Infinity;
+  private sleepAt = 0;
 
   protected readonly walk = WALK;
   protected readonly sit = SIT;
+  protected readonly sleep = SLEEP;
 
   constructor() {
     effect(() => {
@@ -67,8 +80,14 @@ export class PaperDog {
     });
     effect(() => {
       this.stamp();
-      this.state().pose;
-      untracked(() => (this.barkAt = this.clock.now()));
+      const pose = this.state().pose;
+      untracked(() => {
+        const now = this.clock.now();
+        this.barkAt = now;
+        if (this.lastPose === 'sleep' && pose !== 'sleep') this.wokeAt = now;
+        if (this.lastPose !== 'sleep' && pose === 'sleep') this.sleepAt = now;
+        this.lastPose = pose;
+      });
     });
   }
 
@@ -83,8 +102,26 @@ export class PaperDog {
     return { x: p.x, y: p.y - hop };
   });
 
-  protected readonly height = computed(() => this.state().h * (this.walking() ? WALK_SCALE : 1));
-  protected readonly ratio = computed(() => (this.walking() ? WALK_RATIO : SIT_RATIO));
+  /** Secondes depuis qu'il s'est couché (arrivé à sa place), ou undefined s'il ne dort pas. */
+  private readonly sleptFor = computed(() => {
+    if (this.state().pose !== 'sleep' || this.walking()) return undefined;
+    // Il se couche une fois arrivé, et une seule fois (pas à chaque étape de la slide).
+    return this.t() - Math.max(this.sleepAt, this.mover.end());
+  });
+
+  /** En train de se relever (images 5, 6), juste après le dodo. */
+  private readonly gettingUp = computed(() => {
+    const since = this.t() - this.wokeAt;
+    return this.state().pose !== 'sleep' && !this.walking() && since >= 0 && since < GET_UP[1];
+  });
+
+  /** Une des images du dodo est à l'écran (cadrage et proportions différents). */
+  private readonly sleepSheet = computed(() => this.sleptFor() !== undefined || this.gettingUp());
+
+  protected readonly height = computed(
+    () => this.state().h * (this.walking() ? WALK_SCALE : this.sleepSheet() ? SLEEP_SCALE : 1),
+  );
+  protected readonly ratio = computed(() => (this.walking() ? WALK_RATIO : this.sleepSheet() ? SLEEP_RATIO : SIT_RATIO));
   // Le Mover n'est pas un signal: on relit sa direction à chaque image (demi-tour sans s'arrêter).
   protected readonly flip = computed(() => {
     this.t();
@@ -102,13 +139,15 @@ export class PaperDog {
     return since >= 0 && since < 1.6;
   });
 
-  protected readonly asleep = computed(() => this.state().pose === 'sleep' && !this.walking());
+  /** Couché, les yeux fermés (après s'être baissé): les « z » montent. */
+  protected readonly asleep = computed(() => (this.sleptFor() ?? -1) >= LIE_DOWN[1]);
 
   protected readonly zzz = computed(() => {
     const t = this.t();
     return [0, 1, 2].map((i) => {
       const k = (t * 0.4 + i / 3) % 1;
-      return { x: 70 + k * 30, y: 10 - k * 30, size: 1.2 + i * 0.5 };
+      // Ils partent de la tête (à droite, couchée) et montent en s'éloignant.
+      return { x: 82 + k * 18, y: 30 - k * 45, size: 1.2 + i * 0.5 };
     });
   });
 
@@ -116,6 +155,14 @@ export class PaperDog {
   protected readonly frame = computed(() => {
     const f = this.clock.frame();
     if (this.walking()) return `w${f % 6}`;
+    const slept = this.sleptFor();
+    if (slept !== undefined) {
+      if (slept < LIE_DOWN[0]) return 'z0';
+      if (slept < LIE_DOWN[1]) return 'z1';
+      // Couché: il respire, une image par seconde.
+      return Math.floor((slept - LIE_DOWN[1]) / 1) % 2 ? 'z3' : 'z2';
+    }
+    if (this.gettingUp()) return this.t() - this.wokeAt < GET_UP[0] ? 'z4' : 'z5';
     switch (this.state().pose) {
       case 'wag':
         return `s${[3, 4, 5, 4][Math.floor(f / 2) % 4]}`;
@@ -123,8 +170,6 @@ export class PaperDog {
         return `s${[1, 2][Math.floor(f / 3) % 2]}`;
       case 'bark':
         return this.barking() ? `s${[1, 0][Math.floor(f / 2) % 2]}` : `s${[1, 2][Math.floor(f / 3) % 2]}`;
-      case 'sleep':
-        return 's0';
       default:
         // Assis: de temps en temps, un coup de queue.
         return f % 72 < 60 ? 's0' : `s${[3, 4, 5, 4][Math.floor(f / 2) % 4]}`;
