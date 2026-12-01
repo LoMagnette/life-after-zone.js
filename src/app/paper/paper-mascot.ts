@@ -40,6 +40,24 @@ import type { MascotState } from './story';
                 </g>
               </g>
             }
+            @if (arm.holds === 'wand') {
+              <!-- Baguette magique: elle suit le bras; étoile au bout, étincelles qui s'en échappent -->
+              <g transform="translate(0 44)">
+                <path d="M0 4 V 96" class="wand-line" />
+                <path d="M0 4 V 96" class="wand" />
+                <path d="M0 80 V 96" class="wand-tip" />
+                <g [attr.transform]="'translate(0 114) rotate(' + frameNo() * 15 + ')'">
+                  <polygon [attr.points]="star(22, 9)" class="wand-star" />
+                </g>
+                @for (sp of sparkles(); track $index) {
+                  <polygon
+                    [attr.transform]="'translate(' + sp.x + ' ' + sp.y + ') rotate(' + sp.r + ')'"
+                    [attr.points]="star(sp.s, sp.s * 0.35)"
+                    [attr.class]="'sparkle ' + sp.c"
+                  />
+                }
+              </g>
+            }
             @if (arm.holds === 'book') {
               <g transform="translate(0 44)">
                 <g [attr.transform]="'rotate(' + -arm.a + ')'">
@@ -182,6 +200,39 @@ export class PaperMascot {
     ];
   });
 
+  /** Étoile à 4 branches (étincelle) ou 5 branches (bout de baguette): points d'un polygone centré. */
+  protected star(outer: number, inner: number, n = outer > 20 ? 5 : 4): string {
+    const pts: string[] = [];
+    for (let i = 0; i < n * 2; i++) {
+      const r = i % 2 ? inner : outer;
+      const a = (Math.PI * i) / n - Math.PI / 2;
+      pts.push(`${(r * Math.cos(a)).toFixed(1)},${(r * Math.sin(a)).toFixed(1)}`);
+    }
+    return pts.join(' ');
+  }
+
+  /** Étincelles de la baguette: chacune part du bout, s'éloigne en grandissant puis s'éteint. */
+  protected readonly sparkles = computed(() => {
+    const f = this.clock.frame();
+    const life = 10;
+    const colors = ['gold', 'pink', 'mint', 'gold', 'sky', 'pink', 'gold'];
+    return colors.map((c, i) => {
+      const k = ((f + i * 3) % life) / life;
+      // Direction propre à chaque étincelle (et à chaque « tour »), en éventail autour du bout.
+      const round = Math.floor((f + i * 3) / life);
+      const a = ((i * 97 + round * 53) % 220) - 110;
+      const d = 20 + k * 120;
+      const rad = (a * Math.PI) / 180;
+      return {
+        x: Math.sin(rad) * d,
+        y: 114 + Math.cos(rad) * d,
+        r: f * 20 + i * 40,
+        s: 16 * Math.sin(Math.PI * Math.min(k * 1.2, 1)) + 1,
+        c,
+      };
+    });
+  });
+
   /** Angles des bras (degrés, 0 = vers le bas, positif = sens horaire) selon la pose. */
   protected readonly arms = computed(() => {
     const s = this.state();
@@ -213,6 +264,8 @@ export class PaperMascot {
         break;
     }
     if (s.holds === 'cocktail') right = -95;
+    // La baguette: bras levé, petits moulinets.
+    if (s.holds === 'wand') right = -140 + [0, 16, 24, 10][f % 4];
     if (s.holds === 'book') {
       left = 140;
       right = -140;

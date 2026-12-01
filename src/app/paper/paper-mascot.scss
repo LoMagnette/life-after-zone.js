@@ -30,3 +30,13 @@ $ink: #1d1220;
 .drop { fill: #8fd3ff; stroke: $ink; stroke-width: 2.5; }
 .glass { fill: rgb(255 255 255 / 0.6); stroke: $ink; stroke-width: 3; stroke-linejoin: round; }
 .book { fill: #4be3a0; stroke: $ink; stroke-width: 4; stroke-linejoin: round; }
+
+.wand-line { fill: none; stroke: $ink; stroke-width: 13; stroke-linecap: round; }
+.wand { fill: none; stroke: #3a2448; stroke-width: 7; stroke-linecap: round; }
+.wand-tip { fill: none; stroke: #f3eafb; stroke-width: 7; stroke-linecap: round; }
+.wand-star { fill: #ffd23f; stroke: $ink; stroke-width: 3.5; stroke-linejoin: round; }
+.sparkle { stroke: $ink; stroke-width: 2; stroke-linejoin: round; }
+.sparkle.gold { fill: #ffd23f; }
+.sparkle.pink { fill: #ff5fa2; }
+.sparkle.mint { fill: #4be3a0; }
+.sparkle.sky { fill: #8fd3ff; }

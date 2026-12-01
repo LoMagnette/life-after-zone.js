@@ -35,8 +35,8 @@ export interface MascotState {
   mood: Mood;
   /** « patrol »: aller-retour entre ces deux x, sans fin. */
   patrol?: [number, number];
-  /** Objet tenu. */
-  holds?: 'cocktail' | 'book';
+  /** Objet tenu. La baguette (le MCP) lance des étincelles. */
+  holds?: 'cocktail' | 'book' | 'wand';
 }
 
 export type PropKind =
@@ -468,9 +468,14 @@ export const STORY: Record<string, Change[]> = {
     },
     { mascot: { x: STAIRS[0].x, y: stairTop(0) }, dog: { x: 34 }, props: { s1: { label: 'ng update' } } },
     { mascot: { x: STAIRS[1].x, y: stairTop(1) }, dog: { x: STAIRS[0].x, y: stairTop(0) }, props: { s2: { label: 'schematics' } } },
-    // Le MCP n'est pas une marche: c'est l'outil à prendre si une IA fait les schematics.
-    { mascot: { pose: 'point' }, dog: { pose: 'wag' }, props: { s2: { tag: 'IA ? → MCP' } } },
-    { mascot: { x: STAIRS[2].x, y: stairTop(2), pose: 'cheer' }, dog: { x: STAIRS[1].x, y: stairTop(1), pose: 'wag' }, props: { s3: { label: 'zoneless' } } },
+    // Le MCP n'est pas une marche: c'est la baguette magique à sortir si une IA fait les schematics.
+    // Elle la brandit, les étincelles tombent sur la marche... et l'étiquette apparaît.
+    {
+      mascot: { pose: 'point', holds: 'wand' },
+      dog: { pose: 'wag' },
+      then: { after: 0.8, props: { s2: { tag: 'IA ? → MCP' } } },
+    },
+    { mascot: { x: STAIRS[2].x, y: stairTop(2), pose: 'cheer', holds: undefined }, dog: { x: STAIRS[1].x, y: stairTop(1), pose: 'wag' }, props: { s3: { label: 'zoneless' } } },
   ],
 
   // 14 · À retenir: le coucher de soleil. Ils s'assoient côte à côte, puis partent vers l'horizon.
