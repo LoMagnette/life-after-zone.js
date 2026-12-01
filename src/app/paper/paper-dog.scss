@@ -71,3 +71,7 @@ img {
   33% { scale: 1.08; }
   66% { scale: 1; }
 }
+
+// De profil (« excited »): la médaille au cou, sous la tête.
+:host(.excited) .tag { left: 68%; top: 46%; }
+:host(.excited.flip) .tag { left: 32%; }

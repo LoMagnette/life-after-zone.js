@@ -6,6 +6,8 @@ const WALK = [1, 2, 3, 4, 5, 6].map((n) => `/bouvier/walk-${n}.png`);
 const SIT = [1, 2, 3, 4, 5, 6].map((n) => `/bouvier/sit-${n}.png`);
 /** Dodo: debout, se baisse, couché (deux images: il respire), ouvre un œil, se relève. */
 const SLEEP = [1, 2, 3, 4, 5, 6].map((n) => `/bouvier/sleep-${n}.png`);
+/** Tout content (de profil): assis, se redresse, debout, s'incline pour jouer, saute, debout langue pendante. */
+const EXCITED = [1, 2, 3, 4, 5, 6].map((n) => `/bouvier/excited-${n}.png`);
 /** Proportions des images (largeur / hauteur) et hauteur du chien qui marche par rapport au chien assis. */
 const SIT_RATIO = 447 / 496;
 const WALK_RATIO = 490 / 377;
@@ -16,6 +18,14 @@ const SLEEP_SCALE = WALK_SCALE * (386 / 378);
 /** Se coucher (images 1, 2), puis couché; se réveiller (5, 6). Durées en secondes. */
 const LIE_DOWN = [0.25, 0.6];
 const GET_UP = [0.35, 0.7];
+/** Images « excited »: même cadrage pour les six; assis (image 1), il a la taille du chien assis. */
+const EXCITED_RATIO = 431 / 400;
+const EXCITED_SCALE = 464 / 418;
+/** Se redresser (images 1, 2, 3), puis des salves: s'incliner, sauter, retomber; entre deux, debout, la langue dehors. */
+const PERK_UP = [0.15, 0.45, 0.65];
+const BOUNCE = [0.25, 0.55, 0.9];
+const BURST = 2 * BOUNCE[2];
+const EVERY = 4.5;
 
 /**
  * Le bouvier, en dessins image par image (public/bouvier): six images de marche (de profil, vers la droite)
@@ -31,6 +41,7 @@ const GET_UP = [0.35, 0.7];
     '[style.height.%]': 'height()',
     '[style.aspect-ratio]': 'ratio()',
     '[class.flip]': 'flip()',
+    '[class.excited]': 'excitedFor() !== undefined',
   },
   template: `
     @for (src of walk; track src; let i = $index) {
@@ -41,6 +52,9 @@ const GET_UP = [0.35, 0.7];
     }
     @for (src of sleep; track src; let i = $index) {
       <img [src]="src" alt="" [class.on]="frame() === 'z' + i" />
+    }
+    @for (src of excited; track src; let i = $index) {
+      <img [src]="src" alt="" [class.on]="frame() === 'e' + i" />
     }
     @if (asleep()) {
       @for (z of zzz(); track $index) {
@@ -72,6 +86,7 @@ export class PaperDog {
   protected readonly walk = WALK;
   protected readonly sit = SIT;
   protected readonly sleep = SLEEP;
+  protected readonly excited = EXCITED;
 
   constructor() {
     effect(() => {
@@ -115,17 +130,34 @@ export class PaperDog {
     return this.state().pose !== 'sleep' && !this.walking() && since >= 0 && since < GET_UP[1];
   });
 
+  /** Secondes depuis le début de la joie (à chaque étape: chaque cadeau le relance), ou undefined. */
+  protected readonly excitedFor = computed(() => {
+    if (this.state().pose !== 'excited' || this.walking() || this.gettingUp()) return undefined;
+    return Math.max(0, this.t() - this.barkStart());
+  });
+
   /** Une des images du dodo est à l'écran (cadrage et proportions différents). */
   private readonly sleepSheet = computed(() => this.sleptFor() !== undefined || this.gettingUp());
 
   protected readonly height = computed(
-    () => this.state().h * (this.walking() ? WALK_SCALE : this.sleepSheet() ? SLEEP_SCALE : 1),
+    () =>
+      this.state().h *
+      (this.walking() ? WALK_SCALE : this.sleepSheet() ? SLEEP_SCALE : this.excitedFor() !== undefined ? EXCITED_SCALE : 1),
   );
-  protected readonly ratio = computed(() => (this.walking() ? WALK_RATIO : this.sleepSheet() ? SLEEP_RATIO : SIT_RATIO));
+  protected readonly ratio = computed(() =>
+    this.walking()
+      ? WALK_RATIO
+      : this.sleepSheet()
+        ? SLEEP_RATIO
+        : this.excitedFor() !== undefined
+          ? EXCITED_RATIO
+          : SIT_RATIO,
+  );
   // Le Mover n'est pas un signal: on relit sa direction à chaque image (demi-tour sans s'arrêter).
   protected readonly flip = computed(() => {
     this.t();
-    return this.walking() && this.mover.direction() < 0;
+    if (this.walking()) return this.mover.direction() < 0;
+    return this.excitedFor() !== undefined && !!this.state().faceLeft;
   });
 
   /** Début de l'aboiement: à l'arrivée s'il marchait, sinon au changement d'étape. */
@@ -163,6 +195,14 @@ export class PaperDog {
       return Math.floor((slept - LIE_DOWN[1]) / 1) % 2 ? 'z3' : 'z2';
     }
     if (this.gettingUp()) return this.t() - this.wokeAt < GET_UP[0] ? 'z4' : 'z5';
+    const joy = this.excitedFor();
+    if (joy !== undefined) {
+      const perk = PERK_UP.findIndex((end) => joy < end);
+      if (perk >= 0) return `e${perk}`;
+      const u = (joy - PERK_UP[2]) % EVERY;
+      if (u >= BURST) return 'e5';
+      return `e${3 + BOUNCE.findIndex((end) => u % BOUNCE[2] < end)}`;
+    }
     switch (this.state().pose) {
       case 'wag':
         return `s${[3, 4, 5, 4][Math.floor(f / 2) % 4]}`;

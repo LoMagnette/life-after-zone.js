@@ -14,7 +14,7 @@
 
 export const GROUND = 88;
 
-export type DogPose = 'sit' | 'wag' | 'pant' | 'bark' | 'sleep';
+export type DogPose = 'sit' | 'wag' | 'pant' | 'bark' | 'sleep' | 'excited';
 export interface DogState {
   x: number;
   y: number;
@@ -23,6 +23,8 @@ export interface DogState {
   pose: DogPose;
   /** Médaille au collier (ex. « @Service() »). */
   tag?: string;
+  /** Les images de profil (« excited ») regardent à droite: true pour qu'il regarde à gauche. */
+  faceLeft?: boolean;
 }
 
 export type MascotPose = 'idle' | 'wave' | 'point' | 'cheer' | 'patrol' | 'throw' | 'bow';
@@ -177,7 +179,8 @@ function migrate(id: string, before: string, after: string, previous?: string): 
         then: {
           after: 1.1,
           props: { machine: { busy: false }, [id]: { x: MACHINE_X + 17, label: after, move: 1.0, check: true, gift: WRAP[id] } },
-          dog: { pose: 'wag' },
+          // Un cadeau! Il saute de joie, tourné vers le colis.
+          dog: { pose: 'excited', faceLeft: true },
         },
       },
     },
@@ -283,7 +286,8 @@ export const STORY: Record<string, Change[]> = {
       then: typing('Bouvier', {
         after: 0.4,
         props: { easel: { lines: ['nom : Bouvier ✓', 'poids : 35 kg ✓'], lit: true } },
-        dog: { tag: 'Bouvier', pose: 'wag' },
+        // Inscrit au concours: il saute de joie, la médaille au cou.
+        dog: { tag: 'Bouvier', pose: 'excited' },
         then: { after: 0.8, mascot: { pose: 'cheer' } },
       }),
     },
@@ -300,7 +304,8 @@ export const STORY: Record<string, Change[]> = {
         poster: null,
         chip: null,
       },
-      dog: { x: MACHINE_X + 27, y: GROUND, pose: 'sit', h: 26, tag: undefined },
+      // Assez loin du cadeau pour qu'il puisse sauter (debout, de profil, il est plus large qu'assis).
+      dog: { x: MACHINE_X + 31, y: GROUND, pose: 'sit', h: 26, tag: undefined },
       mascot: { x: MACHINE_X - 26, pose: 'idle', mood: 'proud', h: 30 },
       // La machine (devant les personnages) n'arrive qu'une fois qu'ils ont traversé le plateau.
       then: {
@@ -459,7 +464,8 @@ export const STORY: Record<string, Change[]> = {
             after: 0.2,
             dog: { x: 32 },
             props: { ball: { x: 25, y: GROUND - 9, move: (OFF_RIGHT - 32) / 32 } },
-            then: { after: 2.9, dog: { pose: 'wag' }, props: { ball: { x: 23, y: GROUND, move: 0.3 } }, mascot: { pose: 'cheer' } },
+            // Il rapporte la balle: tout fou, tourné vers elle.
+            then: { after: 2.9, dog: { pose: 'excited', faceLeft: true }, props: { ball: { x: 23, y: GROUND, move: 0.3 } }, mascot: { pose: 'cheer' } },
           },
         },
       },
