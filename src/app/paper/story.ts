@@ -53,6 +53,8 @@ export interface PropState {
   rot?: number;
   /** Boîte: pastille verte « migré », étiquette collée (« Eager »), tremblement (re-rendu), pansements (patché). */
   check?: boolean;
+  /** Boîte emballée en cadeau: couleur du papier (ruban et nœud par-dessus). */
+  gift?: string;
   patched?: boolean;
   tag?: string;
   shake?: boolean;
@@ -153,6 +155,10 @@ function typing(word: string, next: NonNullable<Change['then']>): NonNullable<Ch
 
 /** La machine à migrer: un colis entre à gauche, ressort à droite avec son nouveau code. */
 const BELT_Y = GROUND - 3;
+/** Papier cadeau des colis migrés, un par schematic. */
+const WRAP: Record<string, string> = { m1: '#e8384f', m2: '#2fb67c', m3: '#3d8bfd' };
+
+/** Un colis entre dans la machine (ancien code) et ressort emballé en cadeau (nouveau code). */
 function migrate(id: string, before: string, after: string, previous?: string): Change {
   return {
     props: {
@@ -168,7 +174,7 @@ function migrate(id: string, before: string, after: string, previous?: string): 
         props: { machine: { busy: true } },
         then: {
           after: 1.1,
-          props: { machine: { busy: false }, [id]: { x: 85, label: after, move: 1.0, check: true } },
+          props: { machine: { busy: false }, [id]: { x: 85, label: after, move: 1.0, check: true, gift: WRAP[id] } },
           dog: { pose: 'wag' },
         },
       },

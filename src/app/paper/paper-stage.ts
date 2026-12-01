@@ -61,6 +61,8 @@ const CONFETTI = Array.from({ length: 70 }, (_, i) => {
         [class.shake]="p.shake"
         [class.pressed]="p.pressed"
         [class.busy]="p.busy"
+        [class.gift]="!!p.gift"
+        [style.--wrap]="p.gift"
         [style.left.%]="p.x"
         [style.top.%]="p.y"
         [style.width.%]="p.w"
@@ -70,7 +72,12 @@ const CONFETTI = Array.from({ length: 70 }, (_, i) => {
       >
         @switch (p.kind) {
           @case ('box') {
-            <i class="flap l"></i><i class="flap r"></i>
+            @if (p.gift) {
+              <i class="ribbon v"></i><i class="ribbon h"></i>
+              <i class="bow l"></i><i class="bow r"></i><i class="knot"></i>
+            } @else {
+              <i class="flap l"></i><i class="flap r"></i>
+            }
             @if (p.label) {
               <span class="label">{{ p.label }}</span>
             }

@@ -102,6 +102,43 @@
     &.l { left: -0.25cqw; transform-origin: 0 0; rotate: -12deg; }
     &.r { right: -0.25cqw; transform-origin: 100% 0; rotate: 12deg; }
   }
+  // Emballé en cadeau (sorti de la machine): papier à pois, ruban en croix, gros nœud sur le dessus.
+  &.gift {
+    background:
+      radial-gradient(circle, rgb(255 255 255 / 0.55) 0.28cqw, transparent 0.31cqw) 0 0 / 1.6cqw 1.6cqw,
+      var(--wrap);
+    animation: place 0.25s steps(1) both;
+    .ribbon {
+      position: absolute;
+      background: #ffd23f;
+      border: 0.18cqw solid var(--ink);
+      &.v { left: 50%; top: -0.25cqw; bottom: -0.25cqw; width: 16%; translate: -50% 0; }
+      &.h { top: 50%; left: -0.25cqw; right: -0.25cqw; height: 16%; translate: 0 -50%; }
+    }
+    .bow {
+      position: absolute;
+      bottom: 100%;
+      width: 30%;
+      height: 34%;
+      background: #ffd23f;
+      border: 0.22cqw solid var(--ink);
+      border-radius: 50% 50% 20% 20%;
+      &.l { right: 50%; transform-origin: 100% 100%; rotate: -28deg; }
+      &.r { left: 50%; transform-origin: 0 100%; rotate: 28deg; }
+    }
+    .knot {
+      position: absolute;
+      left: 50%;
+      bottom: 100%;
+      width: 14%;
+      height: 16%;
+      translate: -50% 45%;
+      background: #ffb020;
+      border: 0.2cqw solid var(--ink);
+      border-radius: 35%;
+    }
+    .label { top: 50%; }
+  }
   // Pansements croisés: « patché ».
   .patch {
     position: absolute;
