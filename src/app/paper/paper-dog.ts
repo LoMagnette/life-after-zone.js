@@ -79,7 +79,7 @@ export class PaperDog {
     const now = this.t();
     const p = this.mover.at(now);
     // Sur l'escalier: un petit saut d'une marche à l'autre.
-    const hop = this.mover.climbing() && this.walking() ? Math.sin(Math.PI * this.mover.progress(now)) * 5 : 0;
+    const hop = this.mover.hop(now, 5);
     return { x: p.x, y: p.y - hop };
   });
 

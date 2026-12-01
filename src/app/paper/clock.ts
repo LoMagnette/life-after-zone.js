@@ -104,6 +104,16 @@ export class Mover {
     return Math.abs(this.to.x - this.from.x) > 0.5;
   }
 
+  /**
+   * Hauteur du petit saut (même unité que y) quand on change de hauteur en marchant: il dure le temps
+   * de la marche montée ou descendue, pas tout le trajet (sinon on flotte jusqu'à l'arrivée).
+   */
+  hop(now: number, height: number): number {
+    if (!this.climbing() || !this.moving(now)) return 0;
+    const k = this.dur > STEP ? Math.min((now - this.startAt) / STEP, 1) : this.progress(now);
+    return Math.sin(Math.PI * k) * height;
+  }
+
   /** Changement de hauteur (marche d'escalier): saut. */
   climbing(): boolean {
     // (Descendre sur place, porté par une boîte qui s'enfonce, n'est pas un saut.)

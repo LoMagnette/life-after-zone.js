@@ -246,7 +246,8 @@ export const STORY: Record<string, Change[]> = {
     },
     // form(model): le chien monte sur la balance (le modèle), le poids part tout seul dans le formulaire.
     {
-      dog: { x: 42, y: GROUND - 4, pose: 'pant' },
+      // Posé sur le plateau de la balance (~2,5 % de haut), pas au-dessus.
+      dog: { x: 42, y: GROUND - 2.4, pose: 'pant' },
       then: {
         after: 1.3,
         props: { scale: { label: '35 kg' }, chip: { kind: 'chip', x: 50, y: GROUND - 15, w: 6, label: '35 kg', move: 0.01 } },

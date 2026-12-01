@@ -156,7 +156,7 @@ export class PaperMascot {
     const p = this.mover.at(now);
     const patrol = this.patrolX();
     const x = patrol && !this.mover.moving(now) ? patrol.x : p.x;
-    const hop = this.mover.climbing() && this.mover.moving(now) ? Math.sin(Math.PI * this.mover.progress(now)) * 7 : 0;
+    const hop = this.mover.hop(now, 7);
     return { x, y: p.y - hop };
   });
 
