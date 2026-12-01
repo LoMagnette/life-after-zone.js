@@ -96,6 +96,11 @@ export interface PropState {
   dusk?: boolean;
   /** Derrière le sol (le soleil qui se couche derrière l'horizon). */
   under?: boolean;
+  /**
+   * Enfoncé dans le sol: la partie sous la ligne du sol est découpée (le pot qui tombe dans le portail).
+   * Contrairement à `under`, il reste à sa place parmi les accessoires (devant le tronc du sapin).
+   */
+  buried?: boolean;
 }
 
 export interface StageState {
@@ -329,8 +334,9 @@ export const STORY: Record<string, Change[]> = {
         machine: null,
         m1: null, m2: null, m3: null,
         tree: tree({ pulse: 0, star: true, on: [8, 5, 11, 12, 1, 3, 4], checks: undefined }),
-        // Sous le sol dès le départ (posé dessus, ça ne se voit pas): il pourra s'enfoncer dans le portail.
-        pot: { kind: 'pot', x: TREE_X, y: GROUND, w: 12, h: POT_H, label: 'zone.js', under: true },
+        // « Enterré » dès le départ (posé sur le sol, ça ne se voit pas): il pourra s'enfoncer dans le portail,
+        // tout en restant devant les racines du sapin.
+        pot: { kind: 'pot', x: TREE_X, y: GROUND, w: 12, h: POT_H, label: 'zone.js', buried: true },
       },
       // Chacun reste de son côté (la mascotte venait de la gauche, le chien de la droite): personne ne traverse le sapin.
       mascot: { x: 30, h: 40, pose: 'idle', mood: 'happy' },
@@ -350,7 +356,8 @@ export const STORY: Record<string, Change[]> = {
           then: {
             after: 0.6,
             // (Il garde son tremblement: l'enlever relancerait l'animation d'apparition.)
-            props: { pot: { y: GROUND + POT_H + 4, move: 0.8 } },
+            // Il descend de toute sa hauteur: la découpe au ras du sol suit le mouvement image par image.
+            props: { pot: { y: GROUND + POT_H, move: 0.8 } },
             then: {
               after: 1.2,
               props: { portal: { w: 0, move: 0.4 } },

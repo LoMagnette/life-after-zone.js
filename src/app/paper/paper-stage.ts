@@ -5,7 +5,7 @@ import { FPS, PaperClock } from './clock';
 import { PaperDog } from './paper-dog';
 import { PaperMascot } from './paper-mascot';
 import { PaperTree } from './paper-tree';
-import { type Change, type PropState, START, type StageState, applyChange, resolve } from './story';
+import { type Change, GROUND, type PropState, START, type StageState, applyChange, resolve } from './story';
 
 const IDS = SLIDES.map((s) => s.id);
 const BEATS = (i: number) => beatsOf(SLIDES[i]);
@@ -69,6 +69,7 @@ const CONFETTI = Array.from({ length: 70 }, (_, i) => {
         [style.height.%]="p.h"
         [style.rotate.deg]="p.rot ?? 0"
         [style.transition]="transition(p)"
+        [style.clip-path]="p.buried ? buriedClip(p) : null"
       >
         @switch (p.kind) {
           @case ('box') {
@@ -272,7 +273,13 @@ export class PaperStage {
   protected transition(p: PropState): string {
     const d = p.move ?? MOVE;
     const n = Math.max(1, Math.round(d * FPS));
-    return ['left', 'top', 'width', 'height'].map((k) => `${k} ${d}s steps(${n})`).join(', ');
+    return ['left', 'top', 'width', 'height', 'clip-path'].map((k) => `${k} ${d}s steps(${n})`).join(', ');
+  }
+
+  /** Découpe ce qui passe sous la ligne du sol (y et h sont en % de la hauteur du plateau). Marge large sur les côtés et en haut. */
+  protected buriedClip(p: PropState): string {
+    const below = Math.max(0, p.y - GROUND) / (p.h ?? 1);
+    return `inset(-50% -50% ${Math.min(below, 1) * 100}% -50%)`;
   }
 
   private at(ms: number, fn: () => void): void {
