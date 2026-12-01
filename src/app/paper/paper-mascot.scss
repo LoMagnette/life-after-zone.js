@@ -11,7 +11,7 @@ svg { width: 100%; height: 100%; overflow: visible; display: block; }
 
 $ink: #1d1220;
 
-.left { fill: #e81ff0; }
+.left { fill: #ff5aa5; } // même rose que le reste, plus clair: un pli de papier éclairé (pas une tache violette)
 .right { fill: #ff1a7f; }
 .rim { fill: #d4007a; }
 .outline { fill: none; stroke: $ink; stroke-width: 6; stroke-linejoin: round; }
