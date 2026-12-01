@@ -5,7 +5,10 @@ import { FPS, PaperClock } from './clock';
 import { PaperDog } from './paper-dog';
 import { PaperMascot } from './paper-mascot';
 import { PaperTree } from './paper-tree';
-import { type Change, GROUND, type PropState, START, type StageState, applyChange, resolve } from './story';
+import { type Change, type PropState, START, type StageState, applyChange, resolve } from './story';
+
+/** Rayon du trou d'un portail (bord intérieur de l'anneau), en fraction de son rayon. */
+const HOLE = 0.63;
 
 const IDS = SLIDES.map((s) => s.id);
 const BEATS = (i: number) => beatsOf(SLIDES[i]);
@@ -69,7 +72,8 @@ const CONFETTI = Array.from({ length: 70 }, (_, i) => {
         [style.height.%]="p.h"
         [style.rotate.deg]="p.rot ?? 0"
         [style.transition]="transition(p)"
-        [style.clip-path]="p.buried ? buriedClip(p) : null"
+        [style.clip-path]="p.hole ? holeClip(p) : null"
+        [style.z-index]="p.z ?? null"
       >
         @switch (p.kind) {
           @case ('box') {
@@ -123,7 +127,18 @@ const CONFETTI = Array.from({ length: 70 }, (_, i) => {
             <app-paper-tree [state]="p" />
           }
           @case ('portal') {
-            <i class="disc"><i class="inside"></i><i class="flame"></i><i class="flame late"></i><i class="rim"></i></i>
+            @if (p.lip) {
+              <i class="disc lip"><i class="flame"></i><i class="ring"></i></i>
+            } @else {
+              <i class="disc">
+                <i class="flame"></i><i class="flame late"></i>
+                <i class="inside"><i class="tunnel"></i><i class="tunnel"></i><i class="tunnel"></i></i>
+                <i class="ring"></i>
+              </i>
+              @for (s of sparks; track $index) {
+                <b class="spark" [style.left.%]="s.x" [style.animation-delay.s]="s.delay"></b>
+              }
+            }
           }
           @case ('pot') {
             <svg viewBox="0 0 100 80" preserveAspectRatio="none">
@@ -223,6 +238,8 @@ export class PaperStage {
   protected readonly confetti = CONFETTI;
   protected readonly rollers = [4, 16, 28, 40, 52, 64, 76, 88];
   protected readonly rays = [0, 30, 60, 90, 120, 150];
+  /** Étincelles qui montent du portail. */
+  protected readonly sparks = [18, 31, 44, 57, 70, 83].map((x, i) => ({ x, delay: -i * 0.23 }));
 
   private timers: ReturnType<typeof setTimeout>[] = [];
 
@@ -276,10 +293,32 @@ export class PaperStage {
     return ['left', 'top', 'width', 'height', 'clip-path'].map((k) => `${k} ${d}s steps(${n})`).join(', ');
   }
 
-  /** Découpe ce qui passe sous la ligne du sol (y et h sont en % de la hauteur du plateau). Marge large sur les côtés et en haut. */
-  protected buriedClip(p: PropState): string {
-    const below = Math.max(0, p.y - GROUND) / (p.h ?? 1);
-    return `inset(-50% -50% ${Math.min(below, 1) * 100}% -50%)`;
+  /**
+   * Découpe ce qui est passé sous le bord avant du trou d'un portail: un polygone (dans le repère de l'accessoire)
+   * qui suit la demi-ellipse proche. L'accessoire ne bouge qu'en y: chaque point du polygone glisse en ligne droite,
+   * donc la transition CSS de clip-path suit exactement celle de top.
+   */
+  protected holeClip(p: PropState): string | null {
+    const hole = this.state().props[p.hole!];
+    if (!hole) return null;
+    const ph = p.h ?? 1;
+    // Le portail: largeur w (% de la largeur), proportions 5:1 sur un plateau 16:9, posé par le bas en y.
+    const height = (hole.w * 16) / 9 / 5;
+    const cx = hole.x;
+    const cy = hole.y - height / 2;
+    const a = (hole.w / 2) * HOLE;
+    const b = (height / 2) * HOLE;
+    const left = p.x - p.w / 2;
+    const top = p.y - ph;
+    const pts = ['-50% -100%', '150% -100%'];
+    for (let i = 0; i <= 10; i++) {
+      const lx = 1.05 - (1.1 * i) / 10;
+      const u = a > 0 ? (left + lx * p.w - cx) / a : 2;
+      // Hors du trou: rien à couper.
+      const y = Math.abs(u) < 1 ? cy + b * Math.sqrt(1 - u * u) : cy + 100;
+      pts.push(`${(lx * 100).toFixed(2)}% ${(((y - top) / ph) * 100).toFixed(2)}%`);
+    }
+    return `polygon(${pts.join(', ')})`;
   }
 
   private at(ms: number, fn: () => void): void {

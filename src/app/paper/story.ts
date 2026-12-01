@@ -96,11 +96,12 @@ export interface PropState {
   dusk?: boolean;
   /** Derrière le sol (le soleil qui se couche derrière l'horizon). */
   under?: boolean;
-  /**
-   * Enfoncé dans le sol: la partie sous la ligne du sol est découpée (le pot qui tombe dans le portail).
-   * Contrairement à `under`, il reste à sa place parmi les accessoires (devant le tronc du sapin).
-   */
-  buried?: boolean;
+  /** Id d'un portail: ce qui passe sous le bord avant de son trou est découpé (on le voit tomber dedans). */
+  hole?: string;
+  /** Plan d'affichage (z-index) parmi les accessoires: le pot (1) passe entre le fond du portail et son bord avant (2). */
+  z?: number;
+  /** Portail: seulement le bord avant (la moitié proche de l'anneau), posé devant ce qui tombe dedans. */
+  lip?: boolean;
 }
 
 export interface StageState {
@@ -138,6 +139,11 @@ export const START: StageState = {
 const TREE_X = 58;
 const POT_H = 11;
 const tree = (extra: Partial<PropState> = {}): Partial<PropState> => ({ kind: 'tree', x: TREE_X, y: GROUND - POT_H + 4, w: 31, ...extra });
+
+/** Le portail sous le pot du sapin: le fond (derrière le pot) et le bord avant (devant), toujours ensemble. */
+const PORTAL_W = 22;
+const PORTAL: Partial<PropState> = { kind: 'portal', x: TREE_X, y: GROUND + 3 };
+const portal = (change: Partial<PropState>) => ({ portal: change, lip: change });
 
 /** Les marches du plan de migration. */
 const STAIRS: Partial<PropState>[] = [0, 1, 2].map((i) => ({ kind: 'box', x: 50 + i * 15, y: GROUND, w: 15, h: 14 + i * 14, move: 1.2 }));
@@ -334,41 +340,57 @@ export const STORY: Record<string, Change[]> = {
         machine: null,
         m1: null, m2: null, m3: null,
         tree: tree({ pulse: 0, star: true, on: [8, 5, 11, 12, 1, 3, 4], checks: undefined }),
-        // « Enterré » dès le départ (posé sur le sol, ça ne se voit pas): il pourra s'enfoncer dans le portail,
-        // tout en restant devant les racines du sapin.
-        pot: { kind: 'pot', x: TREE_X, y: GROUND, w: 12, h: POT_H, label: 'zone.js', buried: true },
+        // Au-dessus du sapin (z 1: devant ses racines), et prêt à tomber dans le portail « portal ».
+        pot: { kind: 'pot', x: TREE_X, y: GROUND, w: 12, h: POT_H, label: 'zone.js', hole: 'portal', z: 1 },
       },
       // Chacun reste de son côté (la mascotte venait de la gauche, le chien de la droite): personne ne traverse le sapin.
       mascot: { x: 30, h: 40, pose: 'idle', mood: 'happy' },
       dog: { x: 86, pose: 'sit', h: 28 },
     },
     {
-      // Un coup de baguette: un portail s'ouvre sous le pot. Le pot tremble, puis s'y enfonce (en tremblant encore); le sapin reste en l'air un instant, le portail se referme, et il tient tout seul.
+      // Un coup de baguette: un portail s'ouvre sous le pot (il gonfle, puis se pose). Le pot tremble, glisse un peu,
+      // puis il est aspiré dedans: on le voit passer sous le bord avant de l'anneau. Le portail s'embrase et se
+      // referme; le sapin, resté en l'air, retombe: il tient tout seul.
       mascot: { pose: 'idle', holds: 'wand' },
       dog: { pose: 'bark' },
-      props: { portal: { kind: 'portal', x: TREE_X, y: GROUND + 3, w: 0 } },
+      props: {
+        portal: { ...PORTAL, w: 0 },
+        lip: { ...PORTAL, w: 0, lip: true, z: 2 },
+      },
       then: {
         after: 0.1,
-        props: { portal: { w: 20, move: 0.6 } },
+        props: portal({ w: PORTAL_W + 3, move: 0.35 }),
         then: {
-          after: 0.8,
-          props: { pot: { shake: true } },
+          after: 0.35,
+          props: portal({ w: PORTAL_W, move: 0.2 }),
           then: {
             after: 0.6,
-            // (Il garde son tremblement: l'enlever relancerait l'animation d'apparition.)
-            // Il descend de toute sa hauteur: la découpe au ras du sol suit le mouvement image par image.
-            props: { pot: { y: GROUND + POT_H, move: 0.8 } },
+            props: { pot: { shake: true } },
             then: {
-              after: 1.2,
-              props: { portal: { w: 0, move: 0.4 } },
+              after: 0.6,
+              // (Il garde son tremblement: l'enlever relancerait l'animation d'apparition.)
+              props: { pot: { y: GROUND + 2.5, move: 0.5 } },
               then: {
                 after: 0.5,
-                props: { tree: { y: GROUND, move: 0.3 } },
+                // Aspiré: assez bas pour que même son bord du haut soit passé sous l'anneau.
+                props: { pot: { y: GROUND + POT_H + 3, move: 0.35 } },
                 then: {
-                  after: 0.4,
-                  props: { pot: null, portal: null },
-                  mascot: { pose: 'cheer', holds: undefined },
-                  dog: { pose: 'excited', faceLeft: true },
+                  after: 0.45,
+                  props: { pot: null, ...portal({ w: PORTAL_W + 3, move: 0.15 }) },
+                  then: {
+                    after: 0.2,
+                    props: portal({ w: 0, move: 0.3 }),
+                    then: {
+                      after: 0.4,
+                      // Refermé: on l'enlève (ses étincelles ne s'empilent pas au pied du sapin), le sapin retombe.
+                      props: { tree: { y: GROUND, move: 0.3 }, portal: null, lip: null },
+                      then: {
+                        after: 0.4,
+                        mascot: { pose: 'cheer', holds: undefined },
+                        dog: { pose: 'excited', faceLeft: true },
+                      },
+                    },
+                  },
                 },
               },
             },

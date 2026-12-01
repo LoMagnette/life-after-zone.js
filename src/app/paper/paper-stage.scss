@@ -328,11 +328,12 @@
   .label { top: 55%; font-size: 1.2cqw; }
 }
 
-// Le portail, façon jeu vidéo: un anneau bleu électrique qui crépite autour d'un trou sombre, vu à plat
-// (un disque écrasé en ellipse). Découpé dans du papier: contour à l'encre, flammèches image par image.
+// Le portail, façon jeu vidéo, vu à plat: un disque écrasé en ellipse. Tout est en fractions du disque (il gonfle
+// et se referme en changeant de largeur). Deux accessoires: le fond (trou, tunnel, anneau) derrière ce qui tombe,
+// et le bord avant (`.lip`, la moitié proche de l'anneau) devant. Le trou: rayon 63 % (HOLE dans paper-stage.ts).
 .portal {
   aspect-ratio: 5 / 1;
-  filter: drop-shadow(0 0 0.8cqw rgb(63 182 255 / 0.9)) drop-shadow(0 0 2cqw rgb(63 182 255 / 0.5));
+  filter: drop-shadow(0 0 0.6cqw rgb(63 182 255 / 0.95)) drop-shadow(0 0 2.2cqw rgb(63 182 255 / 0.55));
   animation: none;
   .disc {
     position: absolute;
@@ -344,32 +345,62 @@
     scale: 1 0.2;
     border-radius: 50%;
   }
-  // Le trou: bleu nuit, de plus en plus profond vers le centre.
+  // Le bord avant seulement: la moitié basse du disque (avant l'écrasement, donc la moitié proche).
+  .lip { clip-path: inset(50% -10% -10% -10%); }
+  // Le trou: centre décalé vers l'avant, la paroi du fond éclairée, le fond noir. Ça creuse.
   .inside {
     position: absolute;
     inset: 17%;
     border-radius: 50%;
-    background: radial-gradient(circle, #03070f 0 40%, #0a2240 70%, #1b5f9e 100%);
-    border: 0.7cqw solid var(--ink);
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 68%, #000 0 20%, #03101f 36%, #0a2c55 60%, #2a7fd0 86%, #7cc8ff 100%);
   }
-  // Les flammèches: des pointes claires tout autour du bord, qui tournent et clignotent par saccades.
+  // Le tunnel: des anneaux qui tombent vers le fond, image par image.
+  .tunnel {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: radial-gradient(circle, transparent 0 62%, rgb(191 233 255 / 0.55) 66% 72%, transparent 76%);
+    transform-origin: 50% 68%;
+    animation: portal-tunnel 1.2s steps(10) infinite;
+    &:nth-child(2) { animation-delay: -0.4s; }
+    &:nth-child(3) { animation-delay: -0.8s; }
+  }
+  // L'anneau: liseré clair dedans, bleu vif, cerclé d'encre dehors.
+  .ring {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: radial-gradient(
+      circle,
+      transparent 0 62%,
+      #e8f8ff 62% 66%,
+      #3fb6ff 66% 77%,
+      #1d7fd0 77% 80%,
+      var(--ink) 80% 85%,
+      transparent 85%
+    );
+  }
+  // Les flammèches: des pointes claires qui dépassent de l'anneau, tournent et clignotent par saccades.
   .flame {
     position: absolute;
     inset: 0;
     border-radius: 50%;
     background: repeating-conic-gradient(#e8f8ff 0 5deg, #7fd4ff 5deg 9deg, transparent 9deg 17deg);
-    // Une couronne qui dépasse de l'anneau, dehors.
-    mask: radial-gradient(circle, transparent 0 74%, #000 80% 97%, transparent 100%);
+    mask: radial-gradient(circle, transparent 0 80%, #000 84% 97%, transparent 100%);
     animation: portal-crackle 0.75s steps(9) infinite;
     &.late { rotate: 8deg; animation-direction: reverse; animation-duration: 1.1s; opacity: 0.7; }
   }
-  // L'anneau: bleu vif, cerclé d'encre dehors.
-  .rim {
+  // Étincelles qui montent du trou et s'éteignent.
+  .spark {
     position: absolute;
-    inset: 12%;
-    border-radius: 50%;
-    border: 2.4cqw solid #3fb6ff;
-    box-shadow: 0 0 0 0.6cqw var(--ink), inset 0 0 0 0.9cqw #bfe9ff;
+    top: 35%;
+    width: 0.45cqw;
+    aspect-ratio: 1;
+    rotate: 45deg;
+    background: #e8f8ff;
+    box-shadow: 0 0 0.5cqw #7fd4ff;
+    animation: portal-spark 1.4s steps(10) infinite;
   }
 }
 @keyframes portal-crackle {
@@ -377,6 +408,14 @@
   33% { opacity: 0.55; }
   66% { opacity: 0.9; }
   100% { rotate: 1turn; opacity: 1; }
+}
+@keyframes portal-tunnel {
+  from { scale: 1; opacity: 0.9; }
+  to { scale: 0.12; opacity: 0; }
+}
+@keyframes portal-spark {
+  from { translate: 0 0; opacity: 1; }
+  to { translate: 0 -6cqw; opacity: 0; }
 }
 
 .easel {
@@ -586,5 +625,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .busy, .busy .gear, .busy .crank,
-  .prop, .shake, .confetti .bit, .check, .sticker, .portal .flame { animation: none; }
+  .prop, .shake, .confetti .bit, .check, .sticker, .portal .flame, .portal .tunnel { animation: none; }
+  .portal .spark { display: none; }
 }
