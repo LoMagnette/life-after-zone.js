@@ -144,7 +144,7 @@ export class PaperMascot {
 
   private readonly walking = computed(() => {
     const now = this.t();
-    return this.mover.moving(now) || !!this.patrolX()?.moving;
+    return (this.mover.moving(now) && this.mover.horizontal()) || !!this.patrolX()?.moving;
   });
 
   protected readonly face = computed(() => {

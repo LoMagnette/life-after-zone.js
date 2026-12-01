@@ -12,8 +12,16 @@
 }
 
 :host(.sepia) { filter: sepia(0.7) saturate(0.8); }
-// Le soir: le mur passe à un dégradé orange-rose (en un seul palier, comme un changement de décor).
-:host(.dusk) .wall { background: linear-gradient(180deg, #7a4a8f 0%, #e76f6f 55%, #ffb36b 100%); }
+// Le soir: un dégradé orange-rose posé sur le mur, qui tombe en quelques paliers.
+.wall::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #7a4a8f 0%, #e76f6f 55%, #ffb36b 100%);
+  opacity: 0;
+  transition: opacity 1.6s steps(8);
+}
+:host(.dusk) .wall::after { opacity: 1; }
 
 .wall {
   position: absolute;
@@ -133,12 +141,15 @@
     font-family: var(--mono);
     font-weight: 700;
     font-size: 1.1cqw;
+    white-space: nowrap;
     background: #ffe36e;
     color: var(--ink);
     padding: 0.2cqw 0.5cqw;
     border: 0.18cqw solid var(--ink);
     animation: place 0.25s steps(1) both;
   }
+  // Sous l'étiquette, pas dessus.
+  .label ~ .sticker { top: 78%; }
 }
 
 .crate {
@@ -232,18 +243,21 @@
 .scale {
   aspect-ratio: 2.4 / 1;
   .plate { position: absolute; left: 0; right: 0; bottom: 0; height: 30%; background: #9aa3b5; border: 0.25cqw solid var(--ink); border-radius: 0.3cqw; }
+  // Le pied de l'écran: posé au sol, au bout du plateau.
+  .post { position: absolute; left: calc(100% + 0.6cqw); bottom: 0; width: 0.45cqw; height: 165%; background: #6b7280; border: 0.15cqw solid var(--ink); }
+  // L'écran de la balance, sur un pied à droite du plateau (pas caché par le chien).
   .dial {
     position: absolute;
-    left: 50%;
-    bottom: 30%;
-    translate: -50% 0;
+    left: 100%;
+    bottom: 160%;
+    translate: -40% 0;
     font-family: var(--mono);
     font-weight: 700;
     font-size: 1.3cqw;
     color: var(--ink);
     background: var(--paper);
     border: 0.22cqw solid var(--ink);
-    border-radius: 0.3cqw 0.3cqw 0 0;
+    border-radius: 0.3cqw;
     padding: 0.2cqw 0.8cqw;
     white-space: nowrap;
   }
@@ -302,6 +316,56 @@
     span { white-space: nowrap; animation: place 0.25s steps(1) both; }
     .ok { color: #13804f; }
     .ko { color: #d0103a; }
+    // Le bouton d'envoi: gris tant que le formulaire est invalide.
+    .submit {
+      align-self: center;
+      margin-top: 0.4cqw;
+      font-style: normal;
+      font-family: var(--sans);
+      font-weight: 700;
+      font-size: 1.6cqw;
+      padding: 0.3cqw 1.2cqw;
+      border: 0.2cqw solid var(--ink);
+      border-radius: 0.4cqw;
+      background: #c9c2cf;
+      color: #6b6273;
+      &.on { background: #4be3a0; color: var(--ink); animation: place 0.25s steps(1) both; }
+    }
+  }
+}
+
+// Les règles, épinglées au mur: déclarées une fois.
+.poster {
+  padding: 1cqw 1.2cqw;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4cqw;
+  background: #fff3b0;
+  border: 0.22cqw solid var(--ink);
+  rotate: -3deg;
+  font-family: var(--mono);
+  font-weight: 600;
+  font-size: 1.5cqw;
+  color: var(--ink);
+  b { font-family: var(--sans); font-size: 1.9cqw; }
+  span { white-space: nowrap; }
+  .pin { position: absolute; top: -0.7cqw; left: 50%; translate: -50% 0; width: 1.3cqw; aspect-ratio: 1; border-radius: 50%; background: #f11653; border: 0.2cqw solid var(--ink); }
+}
+
+// Une valeur qui voyage (de la balance au formulaire).
+.chip {
+  display: grid;
+  place-items: center;
+  span {
+    font-family: var(--mono);
+    font-weight: 700;
+    font-size: 1.5cqw;
+    color: var(--ink);
+    background: #ffe36e;
+    border: 0.2cqw solid var(--ink);
+    border-radius: 0.3cqw;
+    padding: 0.2cqw 0.6cqw;
+    white-space: nowrap;
   }
 }
 
@@ -379,13 +443,23 @@
   .wall { fill: #e3a85f; stroke: var(--ink); stroke-width: 3; stroke-linejoin: round; }
   .roof { fill: none; stroke: #b2343f; stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; }
   .door { fill: #2a1d24; stroke: var(--ink); stroke-width: 3; }
+  .window { fill: #3b2f3a; stroke: var(--ink); stroke-width: 3; }
+  .window.lit { fill: #ffe36e; filter: drop-shadow(0 0 6px #ffd54a); }
+  .bell { fill: #c9c2cf; stroke: var(--ink); stroke-width: 2; }
+  .bell.on { fill: #f11653; }
+  .dring {
+    position: absolute; left: -3cqw; top: -2.4cqw; rotate: -8deg;
+    font-family: var(--sans); font-weight: 800; font-size: 1.6cqw; white-space: nowrap; color: var(--ink);
+    background: var(--paper); border: 0.22cqw solid var(--ink); border-radius: 50%; padding: 0.3cqw 0.9cqw;
+    animation: place 0.25s steps(1) both;
+  }
   .check {
     position: absolute; right: -0.6cqw; top: 20%; width: 3cqw; aspect-ratio: 1; display: grid; place-items: center;
     font-size: 1.8cqw; color: var(--ink); background: #4be3a0; border: 0.22cqw solid var(--ink); border-radius: 50%;
     animation: place 0.25s steps(1) both;
   }
   .sticker {
-    position: absolute; left: 50%; top: 42%; translate: -50% -50%; rotate: -8deg;
+    position: absolute; left: 50%; top: 76%; translate: -50% -50%; rotate: -8deg;
     font-family: var(--mono); font-weight: 700; font-size: 1.5cqw; color: var(--ink);
     background: #ffe36e; padding: 0.2cqw 0.6cqw; border: 0.18cqw solid var(--ink);
     animation: place 0.25s steps(1) both;

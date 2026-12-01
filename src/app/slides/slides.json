@@ -95,7 +95,7 @@
       "[formField]"
     ],
     "demo": 4,
-    "notes": "Le concours canin. 1) form(model): le chien monte sur la balance, le formulaire se remplit tout seul: le modèle est un signal, la source de vérité. Plus de valueChanges, plus de patchValue. 2) Validation déclarative: 12 kg ✗ (il n'était pas bien posé), puis 35 kg ✓. 3) [formField] dans le template. Pas de schematic depuis Reactive Forms: commencer par les nouveaux formulaires. VÉRIFIER le statut (expérimental en 21, stable en 22 ?). [D → démo 4]"
+    "notes": "Le concours canin. 1) form(model): le modèle est un signal, la source de vérité. Le chien monte sur la balance (le modèle change) et le poids part tout seul dans le formulaire: plus de patchValue, plus de valueChanges. 2) Validation déclarative: les règles sont écrites une fois, à côté (required, min). Le formulaire se juge tout seul: nom ✗, poids ✓, et le bouton reste gris. 3) [formField]: elle tape le nom dans le champ, et c'est le modèle qui change: la médaille du chien affiche « Bouvier ». Dans les deux sens, sans code de synchro. Le formulaire est valide, le bouton s'allume. Pas de schematic depuis Reactive Forms: commencer par les nouveaux formulaires. VÉRIFIER le statut (expérimental en 21, stable en 22 ?). [D → démo 4]"
   },
   {
     "id": "schematics",
@@ -104,13 +104,11 @@
     "subtitle": "ng generate @angular/core:…",
     "mono": true,
     "items": [
-      "control-flow",
-      "inject",
       "signal-input-migration",
       "output-migration",
       "signal-queries-migration"
     ],
-    "notes": "La machine à migrer: l'ancien code entre, le nouveau sort, une pastille verte. *ngIf → @if (control-flow), constructor → inject(), @Input() → input(), @Output() → output(), @ViewChild() → viewChild(). Ou ng generate @angular/core:signals pour les trois dernières d'un coup. Relire le diff: certaines propriétés sont ignorées quand la migration n'est pas sûre (--best-effort-mode pour forcer). Un schematic à la fois, un commit par schematic."
+    "notes": "La machine à migrer: l'ancien code entre, le nouveau sort, avec une pastille verte. @Input() → input(), @Output() → output(), @ViewChild() → viewChild(). Ou ng generate @angular/core:signals pour les trois d'un coup. Relire le diff: certaines propriétés sont ignorées quand la migration n'est pas sûre (--best-effort-mode pour forcer). Un schematic à la fois, un commit par schematic."
   },
   {
     "id": "zoneless-21",
@@ -132,7 +130,7 @@
       "On les retire un par un"
     ],
     "demo": 2,
-    "notes": "À l'arrivée, le chien appuie sur le bouton: OnPush devient la stratégie par défaut. 1) Default est renommé Eager. 2) ng update colle Eager sur les composants existants (les ampoules étiquetées): même comportement qu'avant, rien ne casse. 3) On les retire un par un. Chaque Eager restant est une petite dette visible: un grep donne la liste. [D → démo 2: supprimer la ligne changeDetection]"
+    "notes": "La rue de niches: chaque niche est un composant, avec sa sonnette. À l'arrivée, la banderole OnPush descend: c'est la stratégie par défaut. Elle sonne chez une niche: seule celle-là s'allume. Un composant OnPush ne se met à jour que si on « sonne » chez lui: un input qui change, un événement, un signal qu'il lit. 1) Default est renommé Eager. 2) ng update colle Eager sur les composants existants: même comportement qu'avant, rien ne casse… elle sonne à une porte, et toutes les niches Eager s'allument (l'ancien monde). 3) On retire les Eager un par un (le chien), elle sonne à nouveau: une seule niche. Chaque Eager restant est une petite dette visible: un grep donne la liste. [D → démo 2: supprimer la ligne changeDetection]"
   },
   {
     "id": "signal-full",
@@ -169,7 +167,7 @@
     "kind": "paper",
     "title": "Le plan",
     "beats": 4,
-    "notes": "Une marche par étape, l'étiquette se pose sur la marche: 1) ng update, une version majeure à la fois. 2) les schematics: control flow, inject, signaux. 3) le serveur MCP Angular si vous migrez avec une IA (ng mcp). 4) retirer les Eager, OnPush, signaux, puis zoneless: provideZonelessChangeDetection(), et on supprime zone.js. MCP: npx -y @angular/cli mcp dans la config de l'assistant. Outils: best practices, recherche dans la doc, exemples, et des outils expérimentaux de migration (onpush_zoneless_migration, modernize) à activer explicitement. VÉRIFIER les noms et flags avant le talk. Mode hybride: zone.js encore chargé mais ne pilote plus rien; les écrans qui figent disent quoi migrer. Ayez des tests, s'il vous plaît."
+    "notes": "Trois marches, l'étiquette se pose sur la marche: 1) ng update, une version majeure à la fois. 2) les schematics: inputs, outputs et queries en signaux. Le MCP n'est pas une étape en plus: si vous migrez avec une IA (et vous allez le faire), donnez-lui les bons outils, le serveur MCP Angular, plutôt que de la laisser deviner. 3) retirer les Eager, OnPush, signaux, puis zoneless: provideZonelessChangeDetection(), et on supprime zone.js. MCP: npx -y @angular/cli mcp dans la config de l'assistant. Outils: best practices, recherche dans la doc, exemples, et des outils expérimentaux de migration (onpush_zoneless_migration, modernize) à activer explicitement. VÉRIFIER les noms et flags avant le talk. Mode hybride: zone.js encore chargé mais ne pilote plus rien; les écrans qui figent disent quoi migrer. Ayez des tests, s'il vous plaît."
   },
   {
     "id": "conclusion",

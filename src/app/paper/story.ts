@@ -41,7 +41,7 @@ export interface MascotState {
 
 export type PropKind =
   | 'box' | 'crate' | 'polaroid' | 'flag' | 'button' | 'sign' | 'ball' | 'scale' | 'confetti'
-  | 'tree' | 'pot' | 'easel' | 'machine' | 'belt' | 'house' | 'sun' | 'umbrella';
+  | 'tree' | 'pot' | 'easel' | 'machine' | 'belt' | 'house' | 'sun' | 'umbrella' | 'poster' | 'chip';
 export interface PropState {
   kind: PropKind;
   x: number;
@@ -58,6 +58,9 @@ export interface PropState {
   shake?: boolean;
   /** Bouton enfoncé. */
   pressed?: boolean;
+  /** Niche: fenêtre allumée (elle se met à jour), sonnette qui sonne. */
+  lit?: boolean;
+  ring?: boolean;
   /** Durée du déplacement vers ce nouvel état (s). */
   move?: number;
   /** Au-dessus des personnages. */
@@ -128,13 +131,25 @@ const POT_H = 11;
 const tree = (extra: Partial<PropState> = {}): Partial<PropState> => ({ kind: 'tree', x: TREE_X, y: GROUND - POT_H + 4, w: 31, ...extra });
 
 /** Les marches du plan de migration. */
-const STAIRS: Partial<PropState>[] = [0, 1, 2, 3].map((i) => ({ kind: 'box', x: 48 + i * 13, y: GROUND, w: 13, h: 12 + i * 12, move: 1.2 }));
+const STAIRS: Partial<PropState>[] = [0, 1, 2].map((i) => ({ kind: 'box', x: 50 + i * 15, y: GROUND, w: 15, h: 14 + i * 14, move: 1.2 }));
 const stairTop = (i: number) => GROUND - (STAIRS[i].h ?? 0);
 
 /** Les niches (les composants) d'Angular 22. */
-const HOUSE_X = [48, 62, 76, 90];
+const HOUSE_X = [50, 70, 90];
 const houses = (extra: Partial<PropState> = {}) =>
-  Object.fromEntries(HOUSE_X.map((x, i) => [`h${i + 1}`, { kind: 'house', x, y: GROUND, w: 11, ...extra } as Partial<PropState>]));
+  Object.fromEntries(HOUSE_X.map((x, i) => [`h${i + 1}`, { kind: 'house', x, y: GROUND, w: 12, ...extra } as Partial<PropState>]));
+
+/** Hauteur (bas) des lignes du formulaire sur le chevalet, pour y poser une étiquette. */
+const FIELD_Y = [46, 51];
+/** Le nom tapé lettre par lettre dans le formulaire, puis la suite. */
+function typing(word: string, next: NonNullable<Change['then']>): NonNullable<Change['then']> {
+  let chain = next;
+  for (let i = word.length; i >= 1; i--) {
+    chain = { after: i === word.length ? 0.6 : 0.14, props: { easel: { lines: [`nom : ${word.slice(0, i)}`, 'poids : 35 kg ✓'] } }, then: chain };
+  }
+  // Les délais sont relatifs au maillon précédent: le premier attend que la mascotte soit arrivée.
+  return chain;
+}
 
 /** La machine à migrer: un colis entre à gauche, ressort à droite avec son nouveau code. */
 const BELT_Y = GROUND - 3;
@@ -142,18 +157,18 @@ function migrate(id: string, before: string, after: string, previous?: string): 
   return {
     props: {
       ...(previous ? { [previous]: { x: 124, move: 1.2 } } : {}),
-      [id]: { kind: 'box', x: 36, y: BELT_Y, w: 11, h: 10, label: before, front: false },
+      [id]: { kind: 'box', x: 52, y: BELT_Y, w: 10, h: 10, label: before, front: false },
     },
     mascot: { pose: 'point' },
     then: {
       after: 0.4,
-      props: { [id]: { x: 60, move: 1.3 } },
+      props: { [id]: { x: 68, move: 1.1 } },
       then: {
         after: 1.3,
         props: { machine: { busy: true } },
         then: {
           after: 1.1,
-          props: { machine: { busy: false }, [id]: { x: 81, label: after, move: 1.0, check: true } },
+          props: { machine: { busy: false }, [id]: { x: 85, label: after, move: 1.0, check: true } },
           dog: { pose: 'wag' },
         },
       },
@@ -186,7 +201,7 @@ export const STORY: Record<string, Change[]> = {
       props: {
         photo: null,
         tree: tree({ checks: 0 }),
-        pot: { kind: 'pot', x: TREE_X, y: GROUND, w: 12, h: POT_H, label: 'zone.js', front: true },
+        pot: { kind: 'pot', x: TREE_X, y: GROUND, w: 12, h: POT_H, label: 'zone.js' },
       },
       mascot: { x: 86, h: 40, pose: 'idle', mood: 'happy' },
       dog: { x: 26, pose: 'sit', h: 28 },
@@ -223,21 +238,46 @@ export const STORY: Record<string, Change[]> = {
       props: {
         tree: { x: 140, move: 1.4 },
         pot: { x: 140, move: 1.4 },
-        easel: { kind: 'easel', x: 70, y: GROUND, w: 24, lines: ['nom : —', 'poids : —'] },
+        easel: { kind: 'easel', x: 70, y: GROUND, w: 24, lines: ['nom : ___', 'poids : ___'], label: "S'inscrire", lit: false },
         scale: { kind: 'scale', x: 42, y: GROUND, w: 13, label: '— kg' },
       },
-      mascot: { x: 92, h: 36, pose: 'idle' },
-      dog: { x: 22, pose: 'sit', h: 30 },
+      mascot: { x: 90, h: 36, pose: 'idle' },
+      dog: { x: 24, pose: 'sit', h: 30 },
     },
-    // form(model): le modèle (le chien sur la balance) remplit le formulaire.
-    { dog: { x: 42, y: GROUND - 4, pose: 'pant' }, props: { scale: { label: '12 kg' }, easel: { lines: ['nom : Bouvier', 'poids : 12 kg'] } } },
-    // Validation déclarative: 12 kg, refusé… il se redresse: 35 kg, validé.
+    // form(model): le chien monte sur la balance (le modèle), le poids part tout seul dans le formulaire.
     {
-      props: { easel: { lines: ['nom : Bouvier ✓', 'poids : 12 kg ✗'] } },
-      mascot: { mood: 'worried' },
-      then: { after: 1.4, props: { scale: { label: '35 kg' }, easel: { lines: ['nom : Bouvier ✓', 'poids : 35 kg ✓'] } }, mascot: { pose: 'cheer', mood: 'happy' } },
+      dog: { x: 42, y: GROUND - 4, pose: 'pant' },
+      then: {
+        after: 1.3,
+        props: { scale: { label: '35 kg' }, chip: { kind: 'chip', x: 50, y: GROUND - 15, w: 6, label: '35 kg', move: 0.01 } },
+        then: {
+          after: 0.4,
+          props: { chip: { x: 72.5, y: FIELD_Y[1], move: 0.9 } },
+          then: { after: 1.0, props: { chip: null, easel: { lines: ['nom : ___', 'poids : 35 kg'] } } },
+        },
+      },
     },
-    { mascot: { pose: 'point' }, dog: { pose: 'wag' } },
+    // Validation déclarative: les règles, affichées une fois; le formulaire se juge tout seul.
+    {
+      props: {
+        poster: { kind: 'poster', x: 47, y: 30, w: 15, label: 'Règles', lines: ['nom : required', 'poids : min 25'], front: true },
+      },
+      then: {
+        after: 0.9,
+        props: { easel: { lines: ['nom : ___ ✗', 'poids : 35 kg ✓'] } },
+        mascot: { mood: 'worried', pose: 'point' },
+      },
+    },
+    // [formField]: elle tape le nom dans le champ… et c'est le modèle qui change: la médaille du chien.
+    {
+      mascot: { pose: 'point', mood: 'happy' },
+      then: typing('Bouvier', {
+        after: 0.4,
+        props: { easel: { lines: ['nom : Bouvier ✓', 'poids : 35 kg ✓'], lit: true } },
+        dog: { tag: 'Bouvier', pose: 'wag' },
+        then: { after: 0.8, mascot: { pose: 'cheer' } },
+      }),
+    },
   ],
 
   // 7 · Schematics: la grande machine à migrer. Un colis par schematic: l'ancien code entre, le nouveau sort.
@@ -248,17 +288,23 @@ export const STORY: Record<string, Change[]> = {
         pot: null,
         easel: null,
         scale: null,
-        belt: { kind: 'belt', x: 60, y: GROUND, w: 66 },
-        machine: { kind: 'machine', x: 60, y: GROUND - 2, w: 19, h: 42, front: true },
+        poster: null,
+        chip: null,
       },
-      dog: { x: 93, y: GROUND, pose: 'sit', h: 28 },
-      mascot: { x: 16, pose: 'idle', mood: 'proud', h: 34 },
+      dog: { x: 95, y: GROUND, pose: 'sit', h: 26, tag: undefined },
+      mascot: { x: 42, pose: 'idle', mood: 'proud', h: 30 },
+      // La machine (devant les personnages) n'arrive qu'une fois qu'ils ont traversé le plateau.
+      then: {
+        after: 1.8,
+        props: {
+          belt: { kind: 'belt', x: 70, y: GROUND, w: 52 },
+          machine: { kind: 'machine', x: 68, y: GROUND - 2, w: 17, h: 42, front: true },
+        },
+      },
     },
-    migrate('m1', '*ngIf', '@if'),
-    migrate('m2', 'constructor(…)', 'inject()', 'm1'),
-    migrate('m3', '@Input()', 'input()', 'm2'),
-    migrate('m4', '@Output()', 'output()', 'm3'),
-    migrate('m5', '@ViewChild()', 'viewChild()', 'm4'),
+    migrate('m1', '@Input()', 'input()'),
+    migrate('m2', '@Output()', 'output()', 'm1'),
+    migrate('m3', '@ViewChild()', 'viewChild()', 'm2'),
   ],
 
   // 8 · Angular 21: le sapin revient dans son pot… et le chien emporte le pot. L'arbre tient tout seul.
@@ -267,15 +313,17 @@ export const STORY: Record<string, Change[]> = {
       props: {
         belt: null,
         machine: null,
-        m1: null, m2: null, m3: null, m4: null, m5: null,
+        m1: null, m2: null, m3: null,
         tree: tree({ pulse: 0, star: true, on: [8, 5, 11, 12, 1, 3, 4], checks: undefined }),
-        pot: { kind: 'pot', x: TREE_X, y: GROUND, w: 12, h: POT_H, label: 'zone.js', front: true },
+        pot: { kind: 'pot', x: TREE_X, y: GROUND, w: 12, h: POT_H, label: 'zone.js' },
       },
-      mascot: { x: 86, h: 40, pose: 'idle', mood: 'happy' },
-      dog: { x: 26, pose: 'sit', h: 28 },
+      // Chacun reste de son côté (la mascotte venait de la gauche, le chien de la droite): personne ne traverse le sapin.
+      mascot: { x: 30, h: 40, pose: 'idle', mood: 'happy' },
+      dog: { x: 86, pose: 'sit', h: 28 },
     },
     {
-      dog: { x: 66, pose: 'sit' },
+      // Le chien attrape le pot par la droite et l'emporte hors du plateau.
+      dog: { x: 71, pose: 'sit' },
       then: {
         after: 1.2,
         dog: { x: OFF_RIGHT + 8 },
@@ -284,31 +332,49 @@ export const STORY: Record<string, Change[]> = {
         then: {
           after: 0.6,
           props: { tree: { y: GROUND, move: 0.4 } },
-          then: { after: 2.8, props: { pot: null }, dog: { x: 36, pose: 'wag' }, mascot: { pose: 'cheer' } },
+          then: { after: 2.8, props: { pot: null }, dog: { x: 84, pose: 'wag' }, mascot: { pose: 'cheer' } },
         },
       },
     },
     // Un rendu ? Un signal, un événement, markForCheck. Rien d'autre.
-    { dog: { x: 39, pose: 'bark' }, mascot: { pose: 'idle' }, props: { tree: { pulse: 4, touch: 7, flash: [7] } } },
+    { dog: { x: 76, pose: 'bark' }, mascot: { pose: 'idle' }, props: { tree: { pulse: 4, touch: 14, flash: [14] } } },
   ],
 
-  // 9 · Angular 22: une rue de niches (les composants). Le chien appuie sur le bouton, la banderole « OnPush » se déroule.
+  // 9 · Angular 22: une rue de niches (les composants), chacune avec sa sonnette. OnPush: une niche ne se met
+  //     à jour que si on sonne chez elle. Eager: on sonne à une porte, et toutes les niches Eager s'allument.
   'onpush-22': [
     {
-      props: { tree: { x: 140, move: 1.2 }, button: { kind: 'button', x: 30, y: GROUND, w: 8 }, ...houses() },
-      mascot: { x: 10, h: 34, pose: 'idle', mood: 'happy' },
-      dog: { x: 22, pose: 'bark', h: 28 },
+      props: { tree: { x: 140, move: 1.2 }, ...houses({ lit: false, ring: false }) },
+      mascot: { x: HOUSE_X[1] - 11, h: 26, pose: 'idle', mood: 'happy' },
+      dog: { x: 20, pose: 'sit', h: 28 },
       then: {
-        after: 1.0,
-        props: { button: { pressed: true }, sign: { kind: 'sign', x: 69, y: 26, w: 36, label: 'OnPush', move: 0.8, front: true } },
-        mascot: { pose: 'cheer' },
+        after: 0.6,
+        props: { sign: { kind: 'sign', x: 69, y: 24, w: 36, label: 'OnPush', move: 0.8, front: true } },
+        then: {
+          after: 1.8,
+          // Elle sonne chez la deuxième niche: seule celle-là s'allume.
+          mascot: { pose: 'point' },
+          props: { h2: { ring: true, lit: true } },
+          then: { after: 1.6, mascot: { pose: 'idle' }, props: { h2: { ring: false, lit: false } } },
+        },
       },
     },
-    { props: { sign: { label: 'Default → Eager' } }, mascot: { pose: 'idle' }, dog: { pose: 'sit' } },
-    { props: houses({ tag: 'Eager' }), mascot: { pose: 'point' } },
-    // On les retire un par un: le chien passe de niche en niche.
+    { props: { sign: { label: 'Default → Eager' } } },
+    // ng update colle « Eager » partout. Elle sonne à une seule porte… toutes les niches s'allument.
+    {
+      props: houses({ tag: 'Eager' }),
+      mascot: { x: HOUSE_X[2] - 11 },
+      then: {
+        after: 1.0,
+        mascot: { pose: 'point', mood: 'worried' },
+        props: { ...houses({ tag: 'Eager', lit: true }), h3: { kind: 'house', x: HOUSE_X[2], y: GROUND, w: 12, tag: 'Eager', lit: true, ring: true } },
+        then: { after: 1.6, mascot: { pose: 'idle' }, props: houses({ tag: 'Eager', lit: false, ring: false }) },
+      },
+    },
+    // On les retire un par un (le chien passe de niche en niche)… et on sonne à nouveau: une seule niche.
     {
       dog: { x: HOUSE_X[0] },
+      mascot: { x: 34, mood: 'happy' },
       props: { h1: { tag: undefined, check: true } },
       then: {
         after: 0.8,
@@ -318,7 +384,16 @@ export const STORY: Record<string, Change[]> = {
           after: 0.8,
           dog: { x: HOUSE_X[2] },
           props: { h3: { tag: undefined, check: true } },
-          then: { after: 0.8, dog: { x: HOUSE_X[3], pose: 'wag' }, props: { h4: { tag: undefined, check: true } }, mascot: { pose: 'cheer' } },
+          then: {
+            after: 1.0,
+            dog: { pose: 'wag' },
+            mascot: { x: HOUSE_X[0] - 11, pose: 'point' },
+            then: {
+              after: 0.9,
+              props: { h1: { ring: true, lit: true } },
+              then: { after: 1.6, mascot: { pose: 'cheer' }, props: { h1: { ring: false, lit: false } } },
+            },
+          },
         },
       },
     },
@@ -329,7 +404,6 @@ export const STORY: Record<string, Change[]> = {
     {
       props: {
         tree: null,
-        button: null,
         sign: null,
         ...Object.fromEntries(HOUSE_X.map((_, i) => [`h${i + 1}`, null])),
         sun: { kind: 'sun', x: 82, y: 30, w: 14 },
@@ -356,9 +430,11 @@ export const STORY: Record<string, Change[]> = {
   // 12 · HTTP: elle lance la balle « fetch() » d'un bout à l'autre du plateau, il court la chercher.
   http: [
     {
-      props: { ball: { kind: 'ball', x: 20, y: GROUND - 24, w: 3, label: 'fetch()', front: true } },
+      // La balle attend par terre; elle la ramasse une fois arrivée.
+      props: { ball: { kind: 'ball', x: 20, y: GROUND, w: 3, label: 'fetch()', front: true } },
       dog: { x: 32, h: 30, tag: undefined, pose: 'sit' },
       mascot: { x: 13, h: 36, pose: 'idle', mood: 'happy' },
+      then: { after: 3.0, props: { ball: { y: GROUND - 24, move: 0.3 } } },
     },
     {
       mascot: { pose: 'throw' },
@@ -366,7 +442,17 @@ export const STORY: Record<string, Change[]> = {
       then: {
         after: 0.5,
         dog: { x: OFF_RIGHT },
-        then: { after: 2.4, dog: { x: 32, pose: 'wag' }, props: { ball: { x: 26, y: GROUND, move: 2.4 } }, mascot: { pose: 'cheer' } },
+        // Hors champ: la balle passe dans sa gueule, puis ils reviennent ensemble.
+        then: {
+          after: 3.0,
+          props: { ball: { x: OFF_RIGHT - 7, y: GROUND - 9, move: 0.1 } },
+          then: {
+            after: 0.2,
+            dog: { x: 32 },
+            props: { ball: { x: 25, y: GROUND - 9, move: (OFF_RIGHT - 32) / 32 } },
+            then: { after: 2.9, dog: { pose: 'wag' }, props: { ball: { x: 23, y: GROUND, move: 0.3 } }, mascot: { pose: 'cheer' } },
+          },
+        },
       },
     },
     { props: { ball: { label: 'httpResource()' } }, mascot: { pose: 'point' }, dog: { pose: 'pant' } },
@@ -380,19 +466,32 @@ export const STORY: Record<string, Change[]> = {
       mascot: { x: 30, y: GROUND, pose: 'idle', h: 30, mood: 'happy' },
       dog: { x: 16, y: GROUND, pose: 'sit', h: 24 },
     },
-    { mascot: { x: STAIRS[0].x, y: stairTop(0) }, dog: { x: 30 }, props: { s1: { label: 'ng update' } } },
+    { mascot: { x: STAIRS[0].x, y: stairTop(0) }, dog: { x: 34 }, props: { s1: { label: 'ng update' } } },
     { mascot: { x: STAIRS[1].x, y: stairTop(1) }, dog: { x: STAIRS[0].x, y: stairTop(0) }, props: { s2: { label: 'schematics' } } },
-    { mascot: { x: STAIRS[2].x, y: stairTop(2) }, dog: { x: STAIRS[1].x, y: stairTop(1) }, props: { s3: { label: 'MCP' } } },
-    { mascot: { x: STAIRS[3].x, y: stairTop(3), pose: 'cheer' }, dog: { x: STAIRS[2].x, y: stairTop(2), pose: 'wag' }, props: { s4: { label: 'zoneless' } } },
+    // Le MCP n'est pas une marche: c'est l'outil à prendre si une IA fait les schematics.
+    { mascot: { pose: 'point' }, dog: { pose: 'wag' }, props: { s2: { tag: 'IA ? → MCP' } } },
+    { mascot: { x: STAIRS[2].x, y: stairTop(2), pose: 'cheer' }, dog: { x: STAIRS[1].x, y: stairTop(1), pose: 'wag' }, props: { s3: { label: 'zoneless' } } },
   ],
 
   // 14 · À retenir: le coucher de soleil. Ils s'assoient côte à côte, puis partent vers l'horizon.
   conclusion: [
     {
-      props: { ...Object.fromEntries(STAIRS.map((_, i) => [`s${i + 1}`, null])), sun: { kind: 'sun', x: 68, y: 86, w: 36, dusk: true, under: true } },
-      dusk: true,
-      mascot: { x: 54, y: GROUND, h: 36, pose: 'idle', mood: 'happy' },
-      dog: { x: 40, y: GROUND, h: 28, pose: 'sit' },
+      // L'escalier s'enfonce dans le sol et les ramène en bas; puis le soir tombe et le soleil se lève... en se couchant.
+      props: {
+        s1: { h: 0, move: 0.4 },
+        s2: { h: 0, move: (stairTop(1) - GROUND) * -0.6 / 32 },
+        s3: { h: 0, move: (stairTop(2) - GROUND) * -0.6 / 26 },
+        sun: { kind: 'sun', x: 68, y: 120, w: 36, dusk: true, under: true },
+      },
+      mascot: { y: GROUND, h: 36, pose: 'idle', mood: 'happy' },
+      dog: { y: GROUND, h: 28, pose: 'sit' },
+      then: {
+        after: 1.1,
+        props: { ...Object.fromEntries(STAIRS.map((_, i) => [`s${i + 1}`, null])), sun: { y: 86, move: 1.8 } },
+        dusk: true,
+        mascot: { x: 57 },
+        dog: { x: 37 },
+      },
     },
     { mascot: { pose: 'point' } },
     { dog: { pose: 'wag' } },

@@ -56,7 +56,7 @@ const CONFETTI = Array.from({ length: 70 }, (_, i) => {
     <ng-template #prop let-p>
       <div
         [class]="'prop ' + p.kind"
-        [class.wall-hung]="p.kind === 'polaroid' || p.kind === 'sign' || p.kind === 'sun'"
+        [class.wall-hung]="p.kind === 'polaroid' || p.kind === 'sign' || p.kind === 'sun' || p.kind === 'poster'"
         [class.dusk]="p.dusk"
         [class.shake]="p.shake"
         [class.pressed]="p.pressed"
@@ -107,6 +107,7 @@ const CONFETTI = Array.from({ length: 70 }, (_, i) => {
             <span class="label">{{ p.label }}</span>
           }
           @case ('scale') {
+            <i class="post"></i>
             <span class="dial">{{ p.label }}</span>
             <i class="plate"></i>
           }
@@ -126,7 +127,20 @@ const CONFETTI = Array.from({ length: 70 }, (_, i) => {
               @for (line of p.lines; track $index) {
                 <span [class.ok]="line.endsWith('✓')" [class.ko]="line.endsWith('✗')">{{ line }}</span>
               }
+              @if (p.label) {
+                <i class="submit" [class.on]="p.lit">{{ p.label }}</i>
+              }
             </div>
+          }
+          @case ('poster') {
+            <i class="pin"></i>
+            <b>{{ p.label }}</b>
+            @for (line of p.lines; track $index) {
+              <span>{{ line }}</span>
+            }
+          }
+          @case ('chip') {
+            <span>{{ p.label }}</span>
           }
           @case ('machine') {
             <i class="funnel"></i>
@@ -145,7 +159,12 @@ const CONFETTI = Array.from({ length: 70 }, (_, i) => {
               <path d="M8 40 L50 6 L92 40 V88 H8 Z" class="wall" />
               <path d="M2 44 L50 4 L98 44" class="roof" />
               <path d="M34 88 V60 Q50 44 66 60 V88 Z" class="door" />
+              <circle cx="50" cy="30" r="9" class="window" [class.lit]="p.lit" />
+              <circle cx="20" cy="62" r="5" class="bell" [class.on]="p.ring" />
             </svg>
+            @if (p.ring) {
+              <span class="dring">Dring !</span>
+            }
             @if (p.check) {
               <b class="check">✓</b>
             }

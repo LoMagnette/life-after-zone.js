@@ -45,6 +45,9 @@ export const ease = (x: number) => {
  * Suit une cible (x, y): quand elle change, on part de la position affichée et on y va à vitesse
  * constante. Retourne la position à l'image courante et si on est en route (et dans quel sens).
  */
+/** Durée (s) d'une marche montée ou descendue en marchant. */
+const STEP = 0.35;
+
 export class Mover {
   private from = { x: NaN, y: NaN };
   private to = { x: NaN, y: NaN };
@@ -78,7 +81,9 @@ export class Mover {
 
   at(now: number): { x: number; y: number } {
     const k = this.progress(now);
-    return { x: this.from.x + (this.to.x - this.from.x) * k, y: this.from.y + (this.to.y - this.from.y) * k };
+    // En marchant, on monte ou descend d'une marche dès les premiers pas (pas de lévitation sur tout le trajet).
+    const ky = this.horizontal() && this.dur > STEP ? Math.min((now - this.startAt) / STEP, 1) : k;
+    return { x: this.from.x + (this.to.x - this.from.x) * k, y: this.from.y + (this.to.y - this.from.y) * ky };
   }
 
   /** Heure d'arrivée du trajet en cours (ou du dernier). */
@@ -94,8 +99,14 @@ export class Mover {
     return Math.sign(this.to.x - this.from.x) || 1;
   }
 
+  /** Le trajet avance en x (sinon on descend sur place: pas de marche). */
+  horizontal(): boolean {
+    return Math.abs(this.to.x - this.from.x) > 0.5;
+  }
+
   /** Changement de hauteur (marche d'escalier): saut. */
   climbing(): boolean {
-    return Math.abs(this.to.y - this.from.y) > 0.5;
+    // (Descendre sur place, porté par une boîte qui s'enfonce, n'est pas un saut.)
+    return Math.abs(this.to.y - this.from.y) > 0.5 && this.horizontal();
   }
 }

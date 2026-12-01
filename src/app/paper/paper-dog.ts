@@ -73,7 +73,7 @@ export class PaperDog {
   }
 
   private readonly t = computed(() => this.clock.frame() / FPS);
-  protected readonly walking = computed(() => this.mover.moving(this.t()));
+  protected readonly walking = computed(() => this.mover.moving(this.t()) && this.mover.horizontal());
 
   protected readonly pos = computed(() => {
     const now = this.t();
@@ -85,7 +85,11 @@ export class PaperDog {
 
   protected readonly height = computed(() => this.state().h * (this.walking() ? WALK_SCALE : 1));
   protected readonly ratio = computed(() => (this.walking() ? WALK_RATIO : SIT_RATIO));
-  protected readonly flip = computed(() => this.walking() && this.mover.direction() < 0);
+  // Le Mover n'est pas un signal: on relit sa direction à chaque image (demi-tour sans s'arrêter).
+  protected readonly flip = computed(() => {
+    this.t();
+    return this.walking() && this.mover.direction() < 0;
+  });
 
   /** Début de l'aboiement: à l'arrivée s'il marchait, sinon au changement d'étape. */
   private barkStart(): number {
