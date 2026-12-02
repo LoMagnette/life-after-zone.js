@@ -7,8 +7,6 @@ interface Base {
   id: string;
   /** Notes orateur, affichées avec la touche N. */
   notes: string;
-  /** Démo à ouvrir avec la touche D depuis cette slide (et les suivantes, jusqu'à la prochaine marque). */
-  demo?: number;
 }
 
 export interface IconText {

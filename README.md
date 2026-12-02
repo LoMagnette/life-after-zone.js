@@ -8,7 +8,7 @@ Le deck est lui-même une app Angular 22, zoneless : les slides, les animations 
 
 ```bash
 npm install
-npm start          # http://localhost:4200
+npm start          # les slides (http://localhost:4200) et la démo live (http://localhost:4201), ensemble
 npm test
 npm run build
 ```
@@ -20,7 +20,7 @@ npm run build
 | `→` `Espace` / `←` | slide suivante / précédente |
 | `N` | notes orateur |
 | `O` | plan de la présentation |
-| `D` / `S` | slides ↔ démo : D ouvre la démo qui correspond à la slide courante (champ `demo` dans `slides.json`), S revient à la slide |
+| `D` / `S` | slides ↔ démo : D ouvre la démo live (le chenil en plein écran), S revient à la slide |
 | `F` | plein écran |
 
 Une URL pointe directement sur une slide : `/slides/8` ouvre la huitième.
@@ -30,10 +30,11 @@ Une URL pointe directement sur une slide : `/slides/8` ouvre la huitième.
 - `src/app/slides/slides.json`: tout le contenu des slides et les notes orateur. C'est le fichier à éditer (`slides.data.ts` ne fait que le charger).
 - `src/app/paper/`: le plateau en papier découpé (voir plus bas).
 - `src/app/three/`: les scènes three.js (chargé à la demande, hors du bundle initial).
-- `src/app/demo/steps/`: le chenil, en 4 étapes cumulatives. Chaque fichier = solution de la précédente + une brique cassée, prête pour le live coding.
-- `src/app/demo/solutions/`: les cheat sheets avec le code d'arrivée.
+- `projects/chenil/`: la démo live, une seule page (port 4201, lancée par `npm start` avec les slides). Une étape par commit, tags `chenil-0` … `chenil-10`, en suivant les slides ; `npm run step -- 4` remet la démo à l'étape 4. Le pas-à-pas est dans [`projects/chenil/STEPS.md`](projects/chenil/STEPS.md).
+- `src/app/demo-page.ts`: la page `/demo` du deck, qui affiche le chenil en plein écran.
+- `scripts/start.mjs`: `npm start`, les deux `ng serve` côte à côte (`npm run slides` ou `npm run demo` pour un seul).
+- `scripts/step.mjs`: `npm run step -- N`, les fichiers de la démo à l'étape N (sans numéro : l'étape 0, avant le talk).
 - `public/data/dogs.json`: les bouviers de la démo.
-- `src/app/demo/latency.ts`: 600 ms de latence artificielle pour la démo 3 (les données).
 
 ## Le plateau en papier
 

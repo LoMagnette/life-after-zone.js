@@ -1,15 +1,14 @@
 import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
-import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
+import { provideHttpClient, withFetch } from '@angular/common/http';
 import { provideRouter, withComponentInputBinding, withViewTransitions } from '@angular/router';
 import { routes } from './app.routes';
-import { demoLatency } from './demo/latency';
 
 // Pas de zone.js, pas de provideZonelessChangeDetection() : c'est le comportement
 // par défaut. Si on voulait l'ancien monde, il faudrait le demander explicitement.
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
-    provideHttpClient(withFetch(), withInterceptors([demoLatency])),
+    provideHttpClient(withFetch()),
     provideRouter(
       routes,
       withComponentInputBinding(),

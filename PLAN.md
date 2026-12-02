@@ -43,28 +43,28 @@ Analogie récurrente (le chien remplace les moutons du talk précédent) : **zon
 - Chronologie 17 → 22 : signals, control flow, zoneless expérimental → stable, défaut 21, OnPush défaut 22.
 - Ce qui déclenche la détection de changements en zoneless : `signal.set`, `markForCheck`, événements du template, `AsyncPipe`, `ComponentRef.setInput`.
 
-### 3. Penser en signaux, pas en cycles (8 min) — **démo 1 et 2**
+### 3. Penser en signaux, pas en cycles (8 min) — **démo : chenil-1 à 6**
 - Modèle mental : graphe de dépendances (`signal` → `computed` → template), `effect` en dernier recours.
 - **Visuel three.js** : le graphe de signaux en 3D, on clique un nœud, la « saleté » se propage.
-- **Démo 1** : le piège classique. Un `setTimeout` qui modifie un champ simple. Zone : ça marche. Zoneless : l'écran ne bouge pas. Fix : `signal`.
-- **Démo 2** : compteur de rendus par composant, avec `OnPush` par défaut. Voir ce qui se redessine vraiment.
+- **Démo** : dans le chenil, les os, la recherche et les nouveaux venus deviennent des `signal` ; la requête HTTP (un Observable) devient un signal avec `toSignal()` ; les calculs du template des `computed` ; le chien du jour un `linkedSignal` ; la sauvegarde des os un `effect` ; la carte passe à `input()` / `output()`, et la recherche à `model()` (son bouton × écrit la valeur du parent).
 - Pièges : mutation d'objets dans un signal, `effect` qui écrit un signal, `linkedSignal` plutôt qu'un `effect` de synchronisation.
 
-### 4. Les données : resource et httpResource (6 min) — **démo 3**
+### 4. Les données : resource et httpResource (6 min) — **démo : chenil-10**
 - `resource`, `rxResource`, `httpResource` : lecture réactive, `status`, `error`, `reload`.
-- **Démo 3** : on recharge la liste de bouviers quand un filtre (signal) change, sans `subscribe`, sans `async`.
+- **Démo** : le `toSignal(http.get(…))` de l'étape 2 devient `httpResource` : même signal, plus `isLoading()` (le chargement s'affiche tout seul), `error()`, `reload()` et une valeur modifiable.
 - Caveat : `resource` est pour la **lecture**. Pour l'écriture, voir partie 7.
 
-### 5. Les formulaires : Signal Forms (5 min) — **démo 4**
+### 5. Les formulaires : Signal Forms (5 min) — **démo : chenil-7**
 - Modèle = un signal, schéma de validation, `FormField`.
-- **Démo 4** : le formulaire d'inscription d'un bouvier (nom, robe, poids), validation, état dirty/touched.
+- **Démo** : le popup d'inscription d'un bouvier (nom, poids) quitte les Reactive Forms : `form()`, validateurs, `[formField]`.
 - Pas de schematic de migration depuis les Reactive Forms : on le dit clairement.
 
 ### 6. Migrer : la conclusion (3 min)
 Pas une démo, un récap. Si on a compris les démos, la migration n'a rien de mystérieux :
-- un écran qui ne bouge plus, c'est la démo 1 (signal) ;
-- un composant qui se redessine trop, c'est la démo 2 (OnPush) ;
-- un `subscribe` qui écrit dans un champ, c'est la démo 3 (resource).
+- un composant qui se redessine trop, c'est un `Eager` à retirer (chenil-8, compteurs de rendus) ;
+- un écran qui ne bouge plus avec OnPush, c'est un champ simple qui doit devenir un `signal` (le toast de chenil-8) ;
+- et quand tout est signal + OnPush, retirer zone.js ne casse rien (chenil-9) ;
+- un `subscribe` qui écrit dans un champ, c'est un `toSignal()` (chenil-2), puis une `resource` (chenil-10).
 Trois réflexes : une version à la fois ; OnPush puis signaux ; mode hybride puis retrait de zone.js. Tests : `whenStable()`.
 
 ### 7. Et après ? (4 min)
@@ -79,16 +79,22 @@ Trois réflexes : une version à la fois ; OnPush puis signaux ; mode hybride pu
   3. Migrer, c'est un effort, mais en petites étapes ça passe.
 - « Allez tester, amusez-vous. » Lien du repo, une étape par commit.
 
-## Démos en live coding : un seul chenil qui grandit
+## Démo en live coding : une seule page, le chenil
 
-Une seule app, le chenil. Chaque démo repart de la solution de la précédente et ajoute une brique qui ne marche pas sans zone.js. Pas de slide de démo: on bascule avec D (la démo suit la position dans les slides). Les solutions sont dans `src/app/demo/solutions/` (cheat sheets testées, enchaînées).
+Une seule app, une seule page : « Le Chenil », le fan-club des bouviers (`projects/chenil`, lancée avec les
+slides par `npm start`). On part d'une app classique sous zone.js et on la fait évoluer en direct, **en suivant les
+slides**, une étape de quelques lignes à la fois (OnPush avant de retirer zone.js). Chaque étape est un commit tagué `chenil-0` … `chenil-10` ;
+dès `chenil-0`, slides et démo marchent ensemble (`D` / `S`, `npm start`). `npm run step` remet la démo au
+départ, `npm run step -- 4` à l'étape 4 si ça plante. Le pas-à-pas est dans `projects/chenil/STEPS.md`.
 
-| Démo | On ajoute | Live |
+| Slide | Tag | Étape |
 |---|---|---|
-| 1. Ça aboie | compteur d'aboiements (champ + `setTimeout`) : l'écran ne bouge pas | passer en `signal` |
-| 2. Les cartes | trois cartes `Eager` avec compteur de rendus | supprimer une ligne (OnPush par défaut) |
-| 3. Les données | liste chargée par `HttpClient` + `subscribe` : « Chargement… » à vie | `httpResource` + `computed` |
-| 4. L'inscription | formulaire câblé à la main | `form()` + validateurs + `[formField]` |
+| — | `chenil-0` | le point de départ : zone.js, `Eager`, `@Input`/`@Output`, champs simples, `subscribe`, Reactive Forms |
+| 5 · Les signaux | `chenil-1` … `chenil-6` | `signal`, `toSignal`, `computed`, `linkedSignal`, `effect`, `input`/`output`/`model` |
+| 6 · Signal Forms | `chenil-7` | Signal Forms |
+| 9 · OnPush par défaut | `chenil-8` | retirer `Eager` ; les compteurs de rendus tombent, le toast reste affiché : il devient un signal |
+| 9 · OnPush par défaut | `chenil-9` | retirer zone.js : tout est déjà signal + OnPush, rien ne casse |
+| 12 · HTTP | `chenil-10` | `httpResource` à la place de `toSignal(http.get())` |
 
 ## Matériel dans l'app
 
@@ -97,11 +103,10 @@ Une seule app, le chenil. Chaque démo repart de la solution de la précédente 
 | Contenu des slides + notes orateur | `src/app/slides/slides.json` |
 | Slides, navigation clavier, notes orateur (`N`), vue d'ensemble (`O`) | `/slides/:n` |
 | Visuels three.js (arbre zone vs signal, graphe de signaux) | `src/app/three/` |
-| Démos live, une route par étape | `/demo/:step` |
-| Basculer slides ↔ démo sans quitter la salle | touche `D` |
+| Démo live : le chenil en plein écran (lancé avec les slides par `npm start`) | `/demo` |
+| Basculer slides ↔ démo sans quitter la salle | touche `D`, retour avec `S` |
 
 ## Ce qui reste à décider
 
 - Durée réelle du slot (30, 45 ou 60 min).
-- Un commit par étape de démo, comme dans le talk précédent ?
 - Langue des slides : français pour l'instant, dictionnaire facile à extraire si besoin d'une version anglaise.

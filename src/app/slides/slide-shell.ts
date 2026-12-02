@@ -256,7 +256,7 @@ function pseudo(i: number, k: number): number {
       }
 
       <div class="progress" [style.width.%]="progress()"></div>
-      <div class="hint">← → naviguer · N notes · O aperçu · D démo {{ demoStep() }} · F plein écran</div>
+      <div class="hint">← → naviguer · N notes · O aperçu · D démo · F plein écran</div>
     </div>
   `,
 })
@@ -294,14 +294,6 @@ export class SlideShell {
     return Number.isNaN(parsed) ? 0 : Math.min(Math.max(parsed - 1, 0), SLIDES.length - 1);
   });
   protected readonly slide = computed(() => SLIDES[this.index()]);
-  /** Démo ouverte par D: la dernière marque `demo` rencontrée jusqu'ici, sinon la première. */
-  protected readonly demoStep = computed(() => {
-    for (let i = this.index(); i >= 0; i--) {
-      const d = SLIDES[i].demo;
-      if (d) return d;
-    }
-    return 1;
-  });
   protected readonly progress = computed(() => ((this.index() + 1) / SLIDES.length) * 100);
 
   constructor() {
@@ -410,8 +402,10 @@ export class SlideShell {
     void this.router.navigate(['/slides', target]);
   }
 
-  protected openDemo(step: number): void {
-    void this.router.navigate(['/demo', step]);
+  /** La démo live: une seule page, le chenil. En fondu (voir withViewTransitions dans app.config.ts). */
+  protected openDemo(): void {
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('crossfade');
+    void this.router.navigate(['/demo']);
   }
 
   protected onKey(e: KeyboardEvent): void {
@@ -439,7 +433,7 @@ export class SlideShell {
         return this.overview.update((v) => (e.key === 'Escape' ? false : !v));
       case 'd':
       case 'D':
-        return this.openDemo(this.demoStep());
+        return this.openDemo();
       case 'f':
       case 'F':
         void (document.fullscreenElement

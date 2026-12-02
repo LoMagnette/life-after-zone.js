@@ -6,9 +6,11 @@ export const routes: Routes = [
     path: 'slides/:n',
     loadComponent: () => import('./slides/slide-shell').then((m) => m.SlideShell),
   },
+  // Une seule page de démo: le chenil (projects/chenil) en plein écran.
   {
-    path: 'demo/:step',
-    loadComponent: () => import('./demo/demo-shell').then((m) => m.DemoShell),
+    path: 'demo',
+    loadComponent: () => import('./demo-page').then((m) => m.DemoPage),
   },
+  { path: 'demo/:step', redirectTo: 'demo' },
   { path: '**', redirectTo: 'slides/1' },
 ];

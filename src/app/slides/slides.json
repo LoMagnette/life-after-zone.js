@@ -81,8 +81,7 @@
       "input() · model() · output()",
       "effect() : en dernier"
     ],
-    "demo": 1,
-    "notes": "Même sapin, même geste, autre résultat. 1) signal(): le chien touche une ampoule, une seule s'allume (compteur: 1, contre 15). 2) computed() / linkedSignal(): l'ampoule et celles qui en dépendent, le long de la guirlande. 3) input() / model() / output(): du parent vers les enfants. 4) effect(): l'étoile, en bout de chaîne, en dernier recours. Un effect qui écrit un signal, c'est presque toujours un linkedSignal ou un computed. Aussi: viewChild() / contentChildren(), toSignal() / toObservable(). Un signal, c'est mon bouvier qui aboie devant la bonne porte. [D → démo 1/2]"
+    "notes": "Même sapin, même geste, autre résultat. 1) signal(): le chien touche une ampoule, une seule s'allume (compteur: 1, contre 15). 2) computed() / linkedSignal(): l'ampoule et celles qui en dépendent, le long de la guirlande. 3) input() / model() / output(): du parent vers les enfants. 4) effect(): l'étoile, en bout de chaîne, en dernier recours. Un effect qui écrit un signal, c'est presque toujours un linkedSignal ou un computed. Aussi: viewChild() / contentChildren(), toSignal() / toObservable(). Un signal, c'est mon bouvier qui aboie devant la bonne porte. [D → démo : chenil-1 à chenil-6 : signal, toSignal (la requête HTTP), computed, linkedSignal, effect, puis input/output dans la carte et model() dans la recherche (son bouton × écrit la valeur du parent)]"
   },
   {
     "id": "signal-forms",
@@ -94,8 +93,7 @@
       "validation déclarative",
       "[formField]"
     ],
-    "demo": 4,
-    "notes": "Le concours canin. 1) form(model): le modèle est un signal, la source de vérité. Le chien monte sur la balance (le modèle change) et le poids part tout seul dans le formulaire: plus de patchValue, plus de valueChanges. 2) Validation déclarative: les règles sont écrites une fois, à côté (required, min). Le formulaire se juge tout seul: nom ✗, poids ✓, et le bouton reste gris. 3) [formField]: elle tape le nom dans le champ, et c'est le modèle qui change: la médaille du chien affiche « Bouvier ». Dans les deux sens, sans code de synchro. Le formulaire est valide, le bouton s'allume. Pas de schematic depuis Reactive Forms: commencer par les nouveaux formulaires. VÉRIFIER le statut (expérimental en 21, stable en 22 ?). [D → démo 4]"
+    "notes": "Le concours canin. 1) form(model): le modèle est un signal, la source de vérité. Le chien monte sur la balance (le modèle change) et le poids part tout seul dans le formulaire: plus de patchValue, plus de valueChanges. 2) Validation déclarative: les règles sont écrites une fois, à côté (required, min). Le formulaire se juge tout seul: nom ✗, poids ✓, et le bouton reste gris. 3) [formField]: elle tape le nom dans le champ, et c'est le modèle qui change: la médaille du chien affiche « Bouvier ». Dans les deux sens, sans code de synchro. Le formulaire est valide, le bouton s'allume. Pas de schematic depuis Reactive Forms: commencer par les nouveaux formulaires. VÉRIFIER le statut (expérimental en 21, stable en 22 ?). [D → démo : chenil-7 : Signal Forms dans le popup]"
   },
   {
     "id": "schematics",
@@ -118,7 +116,7 @@
       "Bye bye zone.js",
       "Un rendu ? signal · événement · markForCheck"
     ],
-    "notes": "1) Le chien emporte le pot zone.js; le sapin tient tout seul sur son pied. Nouveau projet = plus de zone.js, plus besoin de provideZonelessChangeDetection(); pour garder zone.js: provideZoneChangeDetection(). 2) Qui déclenche un rendu ? Un signal lu dans le template, un événement du template, markForCheck, AsyncPipe. Rien d'autre: il aboie, une ampoule. Pas de setTimeout magique. Les projets existants gardent zone.js: rien ne casse à la mise à jour."
+    "notes": "1) Le chien emporte le pot zone.js; le sapin tient tout seul sur son pied. Nouveau projet = plus de zone.js, plus besoin de provideZonelessChangeDetection(); pour garder zone.js: provideZoneChangeDetection(). 2) Qui déclenche un rendu ? Un signal lu dans le template, un événement du template, markForCheck, AsyncPipe. Rien d'autre: il aboie, une ampoule. Pas de setTimeout magique. Les projets existants gardent zone.js: rien ne casse à la mise à jour. [Pas de démo ici : dans le chenil, on retire zone.js après OnPush (slide suivante, chenil-9)]"
   },
   {
     "id": "onpush-22",
@@ -129,8 +127,7 @@
       "ng update pose Eager",
       "On les retire un par un"
     ],
-    "demo": 2,
-    "notes": "La rue de niches: chaque niche est un composant, avec sa sonnette. À l'arrivée, la banderole OnPush descend: c'est la stratégie par défaut. Elle sonne chez une niche: seule celle-là s'allume. Un composant OnPush ne se met à jour que si on « sonne » chez lui: un input qui change, un événement, un signal qu'il lit. 1) Default est renommé Eager. 2) ng update colle Eager sur les composants existants: même comportement qu'avant, rien ne casse… elle sonne à une porte, et toutes les niches Eager s'allument (l'ancien monde). 3) On retire les Eager un par un (le chien), elle sonne à nouveau: une seule niche. Chaque Eager restant est une petite dette visible: un grep donne la liste. [D → démo 2: supprimer la ligne changeDetection]"
+    "notes": "La rue de niches: chaque niche est un composant, avec sa sonnette. À l'arrivée, la banderole OnPush descend: c'est la stratégie par défaut. Elle sonne chez une niche: seule celle-là s'allume. Un composant OnPush ne se met à jour que si on « sonne » chez lui: un input qui change, un événement, un signal qu'il lit. 1) Default est renommé Eager. 2) ng update colle Eager sur les composants existants: même comportement qu'avant, rien ne casse… elle sonne à une porte, et toutes les niches Eager s'allument (l'ancien monde). 3) On retire les Eager un par un (le chien), elle sonne à nouveau: une seule niche. Chaque Eager restant est une petite dette visible: un grep donne la liste. [D → démo : chenil-8 : supprimer les lignes Eager, les compteurs de rendus tombent… et le toast « Bienvenue » ne disparaît plus (un champ vidé dans un setTimeout) : il devient un signal. Puis chenil-9 : retirer zone.js, rien ne casse]"
   },
   {
     "id": "signal-full",
@@ -159,8 +156,7 @@
       "httpResource()",
       "Et pour écrire ?"
     ],
-    "demo": 3,
-    "notes": "1) Elle lance la balle: HttpClient utilise fetch par défaut. 2) httpResource(): lire de façon réactive; la requête précédente est annulée quand un paramètre change; status(), error(), value(), reload(). 3) Écrire ? Pas encore d'API officielle: NgRx Toolkit, TanStack Query. fetch par défaut: VÉRIFIER le nom de l'option pour revenir à XHR (progression d'upload). resource est fait pour la LECTURE. Mutations: support à venir côté Angular, à vérifier; en attendant des libs externes (httpMutation dans NgRx Toolkit, injectMutation dans TanStack Query). Probably don't put it in production tomorrow. [D → démo 3]"
+    "notes": "1) Elle lance la balle: HttpClient utilise fetch par défaut. 2) httpResource(): lire de façon réactive; la requête précédente est annulée quand un paramètre change; status(), error(), value(), reload(). 3) Écrire ? Pas encore d'API officielle: NgRx Toolkit, TanStack Query. fetch par défaut: VÉRIFIER le nom de l'option pour revenir à XHR (progression d'upload). resource est fait pour la LECTURE. Mutations: support à venir côté Angular, à vérifier; en attendant des libs externes (httpMutation dans NgRx Toolkit, injectMutation dans TanStack Query). Probably don't put it in production tomorrow. [D → démo : chenil-10 : httpResource à la place de toSignal(http.get())]"
   },
   {
     "id": "plan",

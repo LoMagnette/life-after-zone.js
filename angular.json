@@ -80,6 +80,86 @@
           "builder": "@angular/build:unit-test"
         }
       }
+    },
+    "chenil": {
+      "projectType": "application",
+      "schematics": {
+        "@schematics/angular:component": {
+          "style": "scss"
+        }
+      },
+      "root": "projects/chenil",
+      "sourceRoot": "projects/chenil/src",
+      "prefix": "app",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "projects/chenil/src/main.ts",
+            "polyfills": ["projects/chenil/src/polyfills.ts"],
+            "tsConfig": "projects/chenil/tsconfig.app.json",
+            "inlineStyleLanguage": "scss",
+            "assets": [
+              {
+                "glob": "bouvier/*.png",
+                "input": "public"
+              },
+              {
+                "glob": "data/dogs.json",
+                "input": "public"
+              },
+              {
+                "glob": "favicon.ico",
+                "input": "public"
+              }
+            ],
+            "styles": [
+              "@fontsource/dosis/500.css",
+              "@fontsource/dosis/700.css",
+              "@fontsource/jetbrains-mono/500.css",
+              "projects/chenil/src/styles.scss"
+            ]
+          },
+          "configurations": {
+            "production": {
+              "budgets": [
+                {
+                  "type": "initial",
+                  "maximumWarning": "500kB",
+                  "maximumError": "1MB"
+                },
+                {
+                  "type": "anyComponentStyle",
+                  "maximumWarning": "8kB",
+                  "maximumError": "16kB"
+                }
+              ],
+              "outputHashing": "all"
+            },
+            "development": {
+              "optimization": false,
+              "extractLicenses": false,
+              "sourceMap": true
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "serve": {
+          "builder": "@angular/build:dev-server",
+          "options": {
+            "port": 4201
+          },
+          "configurations": {
+            "production": {
+              "buildTarget": "chenil:build:production"
+            },
+            "development": {
+              "buildTarget": "chenil:build:development"
+            }
+          },
+          "defaultConfiguration": "development"
+        }
+      }
     }
   }
 }
