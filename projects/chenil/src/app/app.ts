@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, effect, inject, linkedSignal, signal } from '@angular/core';
+import { Component, OnInit, computed, effect, inject, linkedSignal, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Dog, NewDog, loadBones, saveBones } from './dog';
@@ -9,7 +9,6 @@ import { SearchBox } from './search-box';
 @Component({
   selector: 'app-root',
   imports: [DogCard, RegisterForm, SearchBox],
-  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <header>
       <h1>🐾 Le Chenil</h1>
@@ -32,8 +31,8 @@ import { SearchBox } from './search-box';
       <app-register-form (registered)="register($event); dialog.close()" />
     </dialog>
 
-    @if (toast) {
-      <p class="toast">{{ toast }}</p>
+    @if (toast()) {
+      <p class="toast">{{ toast() }}</p>
     }
   `,
 })
@@ -45,7 +44,7 @@ export class App implements OnInit {
   protected readonly query = signal('');
   protected readonly bones = signal(loadBones());
   protected readonly spotlight = linkedSignal({ source: () => this.visible(), computation: () => 0 });
-  protected toast = '';
+  protected readonly toast = signal('');
 
   constructor() {
     effect(() => saveBones(this.bones()));
@@ -76,7 +75,7 @@ export class App implements OnInit {
 
   protected register(dog: NewDog): void {
     this.newcomers.update((dogs) => [{ ...dog, id: Date.now(), coat: 'noir', age: 1, trait: 'Tout nouveau au chenil.' }, ...dogs]);
-    this.toast = `Bienvenue ${dog.name} !`;
-    setTimeout(() => (this.toast = ''), 2500);
+    this.toast.set(`Bienvenue ${dog.name} !`);
+    setTimeout(() => this.toast.set(''), 2500);
   }
 }

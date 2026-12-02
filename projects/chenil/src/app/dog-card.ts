@@ -1,10 +1,9 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { Component, input, output } from '@angular/core';
 import { Dog, portrait } from './dog';
 import { RenderCounter } from './render-counter';
 
 @Component({
   selector: 'app-dog-card',
-  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <article class="card dog">
       <img [src]="portrait(dog())" alt="" />
