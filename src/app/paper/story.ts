@@ -547,11 +547,30 @@ export const STORY: Record<string, Change[]> = {
     },
   ],
 
-  // 14 · Le plan: un grand escalier en carton, une étiquette par marche.
+  // 14 · Une majeure par an: elle courait d'une mise à jour à l'autre; maintenant, cocktail et sieste.
+  release: [
+    {
+      props: { selector: null, imports: null },
+      mascot: { x: 56, h: 36, pose: 'idle', mood: 'happy' },
+      dog: { x: 24, h: 30, pose: 'sit', tag: undefined },
+    },
+    // Avant: une majeure tous les 6 mois. Le panneau tombe, elle fait les cent pas.
+    {
+      props: { cadence: { kind: 'sign', x: 70, y: 28, w: 22, label: '6 mois', move: 0.8, front: true } },
+      mascot: { pose: 'patrol', patrol: [44, 86], mood: 'worried' },
+      dog: { pose: 'pant' },
+    },
+    // Maintenant: tous les ans. Elle s'arrête, souffle.
+    { props: { cadence: { label: '12 mois' } }, mascot: { x: 56, pose: 'idle', mood: 'happy' }, dog: { pose: 'wag' } },
+    // Plus de temps pour migrer: cocktail, lunettes de soleil, et le chien fait la sieste.
+    { mascot: { mood: 'cool', holds: 'cocktail' }, dog: { pose: 'sleep' } },
+  ],
+
+  // 15 · Le plan: un grand escalier en carton, une étiquette par marche.
   plan: [
     {
-      props: { ball: null, sign: null, selector: null, imports: null, ...Object.fromEntries(STAIRS.map((st, i) => [`s${i + 1}`, st])) },
-      mascot: { x: 30, y: GROUND, pose: 'idle', h: 30, mood: 'happy' },
+      props: { ball: null, sign: null, selector: null, imports: null, cadence: null, ...Object.fromEntries(STAIRS.map((st, i) => [`s${i + 1}`, st])) },
+      mascot: { x: 30, y: GROUND, pose: 'idle', h: 30, mood: 'happy', holds: undefined },
       dog: { x: 16, y: GROUND, pose: 'sit', h: 24, tag: undefined },
     },
     { mascot: { x: STAIRS[0].x, y: stairTop(0) }, dog: { x: 34 }, props: { s1: { label: 'ng update' } } },
@@ -566,7 +585,7 @@ export const STORY: Record<string, Change[]> = {
     { mascot: { x: STAIRS[2].x, y: stairTop(2), pose: 'cheer', holds: undefined }, dog: { x: STAIRS[1].x, y: stairTop(1), pose: 'wag' }, props: { s3: { label: 'zoneless' } } },
   ],
 
-  // 15 · À retenir: le coucher de soleil. Ils s'assoient côte à côte, puis partent vers l'horizon.
+  // 16 · À retenir: le coucher de soleil. Ils s'assoient côte à côte, puis partent vers l'horizon.
   conclusion: [
     {
       // L'escalier s'enfonce dans le sol et les ramène en bas; puis le soir tombe et le soleil se lève... en se couchant.
@@ -591,10 +610,10 @@ export const STORY: Record<string, Change[]> = {
     { mascot: { x: OFF_RIGHT + 6, pose: 'wave' }, dog: { x: OFF_RIGHT } },
   ],
 
-  // 16 · Références: ils reviennent; elle lit, le chien dort.
+  // 17 · Références: ils reviennent; elle lit, le chien dort.
   references: [{ dusk: false, props: { sun: null }, mascot: { x: 80, pose: 'idle', holds: 'book', mood: 'happy' }, dog: { x: 58, pose: 'sleep' } }],
 
-  // 17 · Merci: confettis, révérence, un dernier aboiement.
+  // 18 · Merci: confettis, révérence, un dernier aboiement.
   feedback: [
     {
       props: { confetti: { kind: 'confetti', x: 50, y: 0, w: 100, front: true } },

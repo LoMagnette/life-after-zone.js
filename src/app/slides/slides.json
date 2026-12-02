@@ -31,8 +31,8 @@
         "text": "Co-orga du BeJUG"
       },
       {
-        "icon": "/images/oracle-ace.png",
-        "text": "Oracle ACE"
+        "icon": "/images/ace-associate.svg",
+        "text": "Oracle ACE Associate"
       }
     ],
     "socials": [
@@ -174,6 +174,17 @@
       "plus d'imports: [ ]"
     ],
     "notes": "Ce qui se prépare après les signaux. Aujourd'hui, un composant a deux noms à garder synchronisés: sa classe (DogCard) et son sélecteur ('app-dog-card'), plus une ligne dans le tableau imports de chaque composant qui l'utilise. Le chien porte la médaille <app-dog-card>. 1) Selectorless: le template appelle directement la classe, <DogCard [dog]=\"dog\" />, résolue par les imports TypeScript du fichier: la médaille devient <DogCard />. 2) Plus de selector à inventer ni à préfixer: le panneau s'envole. 3) Plus de tableau imports dans @Component à tenir à jour: la boîte se replie. Directives et pipes suivent la même idée. Le bénéfice: un seul nom, des erreurs à la compilation plutôt qu'un élément inconnu, et un outillage qui sait d'où vient chaque composant. VÉRIFIER avant le talk: le statut (exploration de l'équipe Angular, RFC, ou déjà en preview ?) et la syntaxe exacte, notamment pour les directives. Pas de démo: on montre l'idée, pas une API."
+  },
+  {
+    "id": "release",
+    "kind": "paper",
+    "title": "Une majeure par an",
+    "items": [
+      "Avant : tous les 6 mois",
+      "Maintenant : tous les ans",
+      "Plus de temps pour migrer"
+    ],
+    "notes": "Le rythme change: Angular sortait une version majeure tous les 6 mois, c'est désormais une par an. 1) Avant, tous les 6 mois: elle court d'une mise à jour à l'autre, le chien halète. 2) Maintenant, tous les ans: le panneau passe à 12 mois, tout le monde souffle. 3) Plus de temps pour migrer: moins de ng update à enchaîner, et chaque marche du plan (slide suivante) se fait sereinement. Cocktail et sieste. VÉRIFIER avant le talk: la source de l'annonce, à partir de quelle version, et ce que ça change pour le support (active / LTS) et le rythme des mineures."
   },
   {
     "id": "plan",
