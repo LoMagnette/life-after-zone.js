@@ -1,9 +1,10 @@
-import { Component, OnInit, computed, effect, linkedSignal, signal } from '@angular/core';
+import { Component, OnInit, computed, effect, linkedSignal, signal, inject } from '@angular/core';
 import { httpResource } from '@angular/common/http';
 import { Dog, NewDog, loadBones, saveBones } from './dog';
 import { DogCard } from './dog-card';
 import { RegisterForm } from './register-form';
 import { SearchBox } from './search-box';
+import { DogService } from './dog-service';
 
 @Component({
   selector: 'app-root',
@@ -40,7 +41,8 @@ import { SearchBox } from './search-box';
   `,
 })
 export class App implements OnInit {
-  protected readonly dogs = httpResource<Dog[]>(() => '/data/dogs.json', { defaultValue: [] });
+  private readonly dogsService = inject(DogService);
+  protected readonly dogs = this.dogsService.getDogs();
   protected readonly newcomers = signal<Dog[]>([]);
   protected readonly query = signal('');
   protected readonly bones = signal(loadBones());
