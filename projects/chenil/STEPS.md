@@ -153,6 +153,9 @@ protected readonly dogs = httpResource<Dog[]>(() => '/data/dogs.json', { default
 
 ## Bon à savoir
 
+- `npm run step` restaure le code de l'étape, mais garde `dog.ts`, `styles.scss` et ce fichier tels
+  qu'aujourd'hui : aucune étape n'y touche, et c'est là que vivent les portraits des chiens
+  (`public/bouvier/portraits/portrait-<id>.webp`, découpés dans une seule planche).
 - zone.js reste installé (on rejoue la démo depuis l'étape 0). Il est importé dans `polyfills.ts`, déclaré dans
   `polyfills` (angular.json) : le build sait alors que l'app tourne sous zone.js et transpile `async`/`await`
   pour qu'il les suive.

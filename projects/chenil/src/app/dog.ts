@@ -13,8 +13,12 @@ export interface NewDog {
   weight: number;
 }
 
-/** Un dessin de bouvier assis par chien (il y en a six). */
-export const portrait = (dog: Dog) => `/bouvier/sit-${(dog.id % 6) + 1}.png`;
+/** Les bouviers du chenil (ids 1 à 8, ceux de dogs.json) ont chacun leur portrait. */
+const PORTRAITS = 8;
+
+/** Le portrait du chien; un nouveau venu n'a pas encore le sien: un dessin de bouvier assis. */
+export const portrait = (dog: Dog) =>
+  dog.id <= PORTRAITS ? `/bouvier/portraits/portrait-${dog.id}.webp` : '/bouvier/sit-1.png';
 
 /** Les os donnés, gardés dans le navigateur d'une visite à l'autre. */
 const BONES_KEY = 'chenil.bones';

@@ -91,7 +91,16 @@ app-dog-card { position: relative; display: block; }
   gap: 0.3rem;
   height: 100%;
   padding: 0.9rem 1rem 0.7rem;
-  img { align-self: center; height: 7rem; }
+  // Le portrait, encadré comme une petite illustration (même cadre pour le dessin des nouveaux venus).
+  img {
+    width: 100%;
+    aspect-ratio: 364 / 435;
+    object-fit: contain;
+    margin-bottom: 0.3rem;
+    background: #fdeedb;
+    border: 0.15rem solid var(--ink);
+    border-radius: 0.5rem;
+  }
   h3 { font-size: 1.5rem; }
   p { flex: 1; color: var(--muted); }
   small { font-family: 'JetBrains Mono', monospace; font-size: 0.75rem; color: var(--muted); }

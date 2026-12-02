@@ -105,6 +105,10 @@
                 "input": "public"
               },
               {
+                "glob": "bouvier/portraits/*.webp",
+                "input": "public"
+              },
+              {
                 "glob": "data/dogs.json",
                 "input": "public"
               },
