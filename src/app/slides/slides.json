@@ -4,7 +4,7 @@
     "kind": "paper",
     "title": "Angular sans Zone",
     "subtitle": "Quand le futur devient la valeur par défaut",
-    "meta": "Loïc Magnette · BeJUG",
+    "meta": "Loïc Magnette",
     "hero": true,
     "notes": "Accueil. C'est la suite de 'Faster, Lighter, Stronger'. Ce soir: comment on arrive à une app Angular sans zone.js, et ce qu'Angular 21 et 22 changent pour nous. Le chien et la mascotte vont jouer chaque idée: le texte reste minimal, c'est la scène qui raconte."
   },
@@ -29,6 +29,10 @@
       {
         "icon": "/images/bejug-duke.png",
         "text": "Co-orga du BeJUG"
+      },
+      {
+        "icon": "/images/oracle-ace.png",
+        "text": "Oracle ACE"
       }
     ],
     "socials": [
@@ -157,6 +161,19 @@
       "Et pour écrire ?"
     ],
     "notes": "1) Elle lance la balle: HttpClient utilise fetch par défaut. 2) httpResource(): lire de façon réactive; la requête précédente est annulée quand un paramètre change; status(), error(), value(), reload(). 3) Écrire ? Pas encore d'API officielle: NgRx Toolkit, TanStack Query. fetch par défaut: VÉRIFIER le nom de l'option pour revenir à XHR (progression d'upload). resource est fait pour la LECTURE. Mutations: support à venir côté Angular, à vérifier; en attendant des libs externes (httpMutation dans NgRx Toolkit, injectMutation dans TanStack Query). Probably don't put it in production tomorrow. [D → démo : chenil-10 : httpResource à la place de toSignal(http.get())]"
+  },
+  {
+    "id": "selectorless",
+    "kind": "paper",
+    "title": "Selectorless",
+    "subtitle": "Et après ?",
+    "mono": true,
+    "items": [
+      "<DogCard [dog]=\"dog\" />",
+      "plus de selector",
+      "plus d'imports: [ ]"
+    ],
+    "notes": "Ce qui se prépare après les signaux. Aujourd'hui, un composant a deux noms à garder synchronisés: sa classe (DogCard) et son sélecteur ('app-dog-card'), plus une ligne dans le tableau imports de chaque composant qui l'utilise. Le chien porte la médaille <app-dog-card>. 1) Selectorless: le template appelle directement la classe, <DogCard [dog]=\"dog\" />, résolue par les imports TypeScript du fichier: la médaille devient <DogCard />. 2) Plus de selector à inventer ni à préfixer: le panneau s'envole. 3) Plus de tableau imports dans @Component à tenir à jour: la boîte se replie. Directives et pipes suivent la même idée. Le bénéfice: un seul nom, des erreurs à la compilation plutôt qu'un élément inconnu, et un outillage qui sait d'où vient chaque composant. VÉRIFIER avant le talk: le statut (exploration de l'équipe Angular, RFC, ou déjà en preview ?) et la syntaxe exacte, notamment pour les directives. Pas de démo: on montre l'idée, pas une API."
   },
   {
     "id": "plan",

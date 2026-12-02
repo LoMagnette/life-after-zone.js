@@ -522,12 +522,37 @@ export const STORY: Record<string, Change[]> = {
     { props: { sign: { kind: 'sign', x: 68, y: 30, w: 30, label: 'mutation() ?', move: 0.8, front: true } }, mascot: { pose: 'idle', mood: 'worried' } },
   ],
 
-  // 13 · Le plan: un grand escalier en carton, une étiquette par marche.
+  // 13 · Selectorless: la médaille du chien porte son sélecteur; bientôt, on l'appelle par sa classe.
+  selectorless: [
+    {
+      props: {
+        ball: null,
+        sign: null,
+        selector: { kind: 'sign', x: 68, y: 28, w: 26, label: 'app-dog-card', move: 0.8, front: true },
+        imports: { kind: 'box', x: 80, y: GROUND, w: 16, h: 16, label: 'imports: [DogCard]' },
+      },
+      mascot: { x: 46, h: 36, pose: 'idle', mood: 'happy' },
+      dog: { x: 24, h: 30, pose: 'sit', tag: '<app-dog-card>' },
+    },
+    // <DogCard /> : on l'appelle par le nom de sa classe, la médaille change.
+    { dog: { tag: '<DogCard />', pose: 'wag' }, mascot: { pose: 'point' } },
+    // Plus de sélecteur: le panneau s'envole.
+    { props: { selector: { y: -30, move: 0.9 } }, mascot: { pose: 'idle' } },
+    // Plus d'imports: la boîte se replie, puis disparaît. Tout le monde est content.
+    {
+      props: { imports: { h: 0, move: 0.5 } },
+      mascot: { pose: 'cheer' },
+      dog: { pose: 'excited', faceLeft: false },
+      then: { after: 0.6, props: { imports: null } },
+    },
+  ],
+
+  // 14 · Le plan: un grand escalier en carton, une étiquette par marche.
   plan: [
     {
-      props: { ball: null, sign: null, ...Object.fromEntries(STAIRS.map((st, i) => [`s${i + 1}`, st])) },
+      props: { ball: null, sign: null, selector: null, imports: null, ...Object.fromEntries(STAIRS.map((st, i) => [`s${i + 1}`, st])) },
       mascot: { x: 30, y: GROUND, pose: 'idle', h: 30, mood: 'happy' },
-      dog: { x: 16, y: GROUND, pose: 'sit', h: 24 },
+      dog: { x: 16, y: GROUND, pose: 'sit', h: 24, tag: undefined },
     },
     { mascot: { x: STAIRS[0].x, y: stairTop(0) }, dog: { x: 34 }, props: { s1: { label: 'ng update' } } },
     { mascot: { x: STAIRS[1].x, y: stairTop(1) }, dog: { x: STAIRS[0].x, y: stairTop(0) }, props: { s2: { label: 'schematics' } } },
@@ -541,7 +566,7 @@ export const STORY: Record<string, Change[]> = {
     { mascot: { x: STAIRS[2].x, y: stairTop(2), pose: 'cheer', holds: undefined }, dog: { x: STAIRS[1].x, y: stairTop(1), pose: 'wag' }, props: { s3: { label: 'zoneless' } } },
   ],
 
-  // 14 · À retenir: le coucher de soleil. Ils s'assoient côte à côte, puis partent vers l'horizon.
+  // 15 · À retenir: le coucher de soleil. Ils s'assoient côte à côte, puis partent vers l'horizon.
   conclusion: [
     {
       // L'escalier s'enfonce dans le sol et les ramène en bas; puis le soir tombe et le soleil se lève... en se couchant.
@@ -566,10 +591,10 @@ export const STORY: Record<string, Change[]> = {
     { mascot: { x: OFF_RIGHT + 6, pose: 'wave' }, dog: { x: OFF_RIGHT } },
   ],
 
-  // 15 · Références: ils reviennent; elle lit, le chien dort.
+  // 16 · Références: ils reviennent; elle lit, le chien dort.
   references: [{ dusk: false, props: { sun: null }, mascot: { x: 80, pose: 'idle', holds: 'book', mood: 'happy' }, dog: { x: 58, pose: 'sleep' } }],
 
-  // 16 · Merci: confettis, révérence, un dernier aboiement.
+  // 17 · Merci: confettis, révérence, un dernier aboiement.
   feedback: [
     {
       props: { confetti: { kind: 'confetti', x: 50, y: 0, w: 100, front: true } },
