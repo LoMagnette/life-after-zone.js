@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { Dog, NewDog, loadBones, saveBones } from './dog';
 import { DogCard } from './dog-card';
 import { RegisterForm } from './register-form';
@@ -39,7 +40,7 @@ import { SearchBox } from './search-box';
 export class App implements OnInit {
   private readonly http = inject(HttpClient);
 
-  protected dogs: Dog[] = [];
+  protected readonly dogs = toSignal(this.http.get<Dog[]>('/data/dogs.json'), { initialValue: [] });
   protected readonly newcomers = signal<Dog[]>([]);
   protected readonly query = signal('');
   protected readonly bones = signal(loadBones());
@@ -47,12 +48,11 @@ export class App implements OnInit {
   protected toast = '';
 
   ngOnInit(): void {
-    this.http.get<Dog[]>('/data/dogs.json').subscribe((dogs) => (this.dogs = dogs));
     setInterval(() => this.spotlight++, 3000);
   }
 
   protected visible(): Dog[] {
-    return [...this.newcomers(), ...this.dogs].filter((dog) => dog.name.toLowerCase().includes(this.query().toLowerCase()));
+    return [...this.newcomers(), ...this.dogs()].filter((dog) => dog.name.toLowerCase().includes(this.query().toLowerCase()));
   }
 
   protected totalBones(): number {
