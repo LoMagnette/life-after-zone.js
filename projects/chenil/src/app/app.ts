@@ -1,6 +1,5 @@
-import { Component, OnInit, computed, effect, inject, linkedSignal, signal } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { Component, OnInit, computed, effect, linkedSignal, signal } from '@angular/core';
+import { httpResource } from '@angular/common/http';
 import { Dog, NewDog, loadBones, saveBones } from './dog';
 import { DogCard } from './dog-card';
 import { RegisterForm } from './register-form';
@@ -15,6 +14,10 @@ import { SearchBox } from './search-box';
       <span class="stat">🦴 {{ totalBones() }} os donnés</span>
       <button class="primary" (click)="dialog.showModal()">+ Inscrire un bouvier</button>
     </header>
+
+    @if (dogs.isLoading()) {
+      <p class="loading">🐕 Le chenil se réveille…</p>
+    }
 
     <p class="card spotlight">🌟 Chien du jour : <b>{{ dogOfTheDay()?.name }}</b></p>
 
@@ -37,9 +40,7 @@ import { SearchBox } from './search-box';
   `,
 })
 export class App implements OnInit {
-  private readonly http = inject(HttpClient);
-
-  protected readonly dogs = toSignal(this.http.get<Dog[]>('/data/dogs.json'), { initialValue: [] });
+  protected readonly dogs = httpResource<Dog[]>(() => '/data/dogs.json', { defaultValue: [] });
   protected readonly newcomers = signal<Dog[]>([]);
   protected readonly query = signal('');
   protected readonly bones = signal(loadBones());
@@ -55,7 +56,7 @@ export class App implements OnInit {
   }
 
   protected readonly visible = computed(() =>
-    [...this.newcomers(), ...this.dogs()].filter((dog) => dog.name.toLowerCase().includes(this.query().toLowerCase())),
+    [...this.newcomers(), ...this.dogs.value()].filter((dog) => dog.name.toLowerCase().includes(this.query().toLowerCase())),
   );
 
   protected readonly totalBones = computed(() => Object.values(this.bones()).reduce((sum, n) => sum + n, 0));
