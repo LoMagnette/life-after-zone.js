@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Dog, NewDog, loadBones, saveBones } from './dog';
@@ -51,18 +51,16 @@ export class App implements OnInit {
     setInterval(() => this.spotlight++, 3000);
   }
 
-  protected visible(): Dog[] {
-    return [...this.newcomers(), ...this.dogs()].filter((dog) => dog.name.toLowerCase().includes(this.query().toLowerCase()));
-  }
+  protected readonly visible = computed(() =>
+    [...this.newcomers(), ...this.dogs()].filter((dog) => dog.name.toLowerCase().includes(this.query().toLowerCase())),
+  );
 
-  protected totalBones(): number {
-    return Object.values(this.bones()).reduce((sum, n) => sum + n, 0);
-  }
+  protected readonly totalBones = computed(() => Object.values(this.bones()).reduce((sum, n) => sum + n, 0));
 
-  protected leaderId(): number | undefined {
+  protected readonly leaderId = computed(() => {
     const [leader] = Object.entries(this.bones()).sort(([, a], [, b]) => b - a);
     return leader ? Number(leader[0]) : undefined;
-  }
+  });
 
   protected dogOfTheDay(): Dog | undefined {
     return this.visible()[this.spotlight % this.visible().length];
