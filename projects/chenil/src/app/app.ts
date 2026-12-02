@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, linkedSignal, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, effect, inject, linkedSignal, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Dog, NewDog, loadBones, saveBones } from './dog';
@@ -47,6 +47,10 @@ export class App implements OnInit {
   protected readonly spotlight = linkedSignal({ source: () => this.visible(), computation: () => 0 });
   protected toast = '';
 
+  constructor() {
+    effect(() => saveBones(this.bones()));
+  }
+
   ngOnInit(): void {
     setInterval(() => this.spotlight.update((n) => n + 1), 3000);
   }
@@ -68,7 +72,6 @@ export class App implements OnInit {
 
   protected giveBone(dog: Dog): void {
     this.bones.update((bones) => ({ ...bones, [dog.id]: (bones[dog.id] ?? 0) + 1 }));
-    saveBones(this.bones());
   }
 
   protected register(dog: NewDog): void {
