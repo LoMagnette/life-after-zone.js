@@ -68,7 +68,7 @@ Pas une démo, un récap. Si on a compris les démos, la migration n'a rien de m
 Bonne nouvelle : une majeure par an au lieu de tous les 6 mois (slide « Une majeure par an », juste avant le plan), donc moins de marches à enchaîner. Trois réflexes : une version à la fois ; OnPush puis signaux ; mode hybride puis retrait de zone.js. Tests : `whenStable()`.
 
 ### 7. Et après ? (4 min)
-- **Selectorless components** (slide « Selectorless », après HTTP) : importer le composant par sa classe dans le template, fin des `selector`/`imports` à synchroniser. La médaille du chien passe de `<app-dog-card>` à `<DogCard />`.
+- ~~**Selectorless components**~~ : mis en pause par l'équipe Angular, retiré du deck.
 - **Mutations** : l'écriture comme la lecture, avec état (`pending`, `error`). Ce qui existe déjà (NgRx Toolkit, TanStack) et ce que l'équipe Angular explore.
 - Pas un engagement de roadmap : « probablement pas en production demain ».
 
