@@ -1,36 +1,46 @@
-import { ChangeDetectionStrategy, Component, EventEmitter, Output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  EventEmitter,
+  output,
+  Output,
+  signal,
+} from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { form, FormField, min, minLength, required } from '@angular/forms/signals';
 import { NewDog } from './dog';
 
 @Component({
   selector: 'app-register-form',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, FormField],
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
-    <form [formGroup]="form" (ngSubmit)="submit()">
+    <form (submit)="submit($event)">
       <h2>Inscrire un bouvier</h2>
-      <label>Nom <input formControlName="name" /></label>
-      @if (form.controls.name.touched && form.controls.name.invalid) {
+      <label>Nom <input [formField]="form.name" /></label>
+      @if (form.name().touched() && form.name().invalid()) {
         <p class="error">Trois lettres minimum</p>
       }
-      <label>Poids (kg) <input type="number" formControlName="weight" /></label>
-      @if (form.controls.weight.invalid) {
+      <label>Poids (kg) <input type="number" [formField]="form.weight" /></label>
+      @if (form.weight().invalid()) {
         <p class="error">Trop léger pour un bouvier</p>
       }
-      <button class="primary" [disabled]="form.invalid">Inscrire</button>
+      <button class="primary" [disabled]="form().invalid()">Inscrire</button>
     </form>
   `,
 })
 export class RegisterForm {
-  @Output() registered = new EventEmitter<NewDog>();
-
-  protected readonly form = new FormGroup({
-    name: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(3)] }),
-    weight: new FormControl(35, { nonNullable: true, validators: [Validators.min(20)] }),
+  dog = signal<NewDog>({ name: '', weight: 30 });
+  registered = output<NewDog>();
+  form = form(this.dog, (dog) => {
+    required(dog.name);
+    min(dog.weight, 30);
+    minLength(dog.name, 3);
   });
 
-  protected submit(): void {
-    this.registered.emit(this.form.getRawValue());
-    this.form.reset();
+  protected submit(event: Event): void {
+    event.preventDefault();
+    this.registered.emit(this.form().value());
+    this.form().reset();
   }
 }
