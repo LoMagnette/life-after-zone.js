@@ -4,7 +4,9 @@ import {
   OnInit,
   inject,
   signal,
-  computed, linkedSignal,
+  computed,
+  linkedSignal,
+  effect,
 } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Dog, NewDog, loadBones, saveBones } from './dog';
@@ -61,6 +63,10 @@ export class App implements OnInit {
   protected spotlight = linkedSignal({source: () => this.visible(), computation: () => 0});
   protected toast = '';
 
+  constructor() {
+    effect(() => saveBones(this.bones()));
+  }
+
   ngOnInit(): void {
     setInterval(() => this.spotlight.update(v => v+1), 3000);
   }
@@ -85,7 +91,6 @@ export class App implements OnInit {
 
   protected giveBone(dog: Dog): void {
     this.bones.update((bones) => ({ ...bones, [dog.id]: (bones[dog.id] ?? 0) + 1 }));
-    saveBones(this.bones());
   }
 
   protected register(dog: NewDog): void {
