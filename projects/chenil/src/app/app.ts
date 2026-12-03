@@ -8,7 +8,7 @@ import {
   linkedSignal,
   effect,
 } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, httpResource } from '@angular/common/http';
 import { Dog, NewDog, loadBones, saveBones } from './dog';
 import { DogCard } from './dog-card';
 import { RegisterForm } from './register-form';
@@ -24,7 +24,9 @@ import { toSignal } from '@angular/core/rxjs-interop';
       <span class="stat">🦴 {{ totalBones() }} os donnés</span>
       <button class="primary" (click)="dialog.showModal()">+ Inscrire un bouvier</button>
     </header>
-
+    @if (dogs.isLoading()) {
+      <p class="loading">🐕 Le chenil se réveille…</p>
+    }
     <p class="card spotlight">
       🌟 Chien du jour : <b>{{ dogOfTheDay()?.name }}</b>
     </p>
@@ -55,11 +57,11 @@ import { toSignal } from '@angular/core/rxjs-interop';
 export class App implements OnInit {
   private readonly http = inject(HttpClient);
 
-  protected dogs = toSignal(this.http.get<Dog[]>('/data/dogs.json'), { initialValue: [] });
+  protected dogs = httpResource<Dog[]>(() => '/data/dogs.json', { defaultValue: [] });
   protected newcomers = signal<Dog[]>([]);
   protected query = signal<string>('');
   protected bones = signal(loadBones());
-  protected spotlight = linkedSignal({source: () => this.visible(), computation: () => 0});
+  protected spotlight = linkedSignal({ source: () => this.visible(), computation: () => 0 });
   protected toast = '';
 
   constructor() {
@@ -67,10 +69,10 @@ export class App implements OnInit {
   }
 
   ngOnInit(): void {
-    setInterval(() => this.spotlight.update(v => v+1), 3000);
+    setInterval(() => this.spotlight.update((v) => v + 1), 3000);
   }
   protected readonly visible = computed(() =>
-    [...this.newcomers(), ...this.dogs()].filter((dog) =>
+    [...this.newcomers(), ...this.dogs.value()].filter((dog) =>
       dog.name.toLowerCase().includes(this.query().toLowerCase()),
     ),
   );
