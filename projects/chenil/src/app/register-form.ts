@@ -1,19 +1,11 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  EventEmitter,
-  output,
-  Output,
-  signal,
-} from '@angular/core';
-import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ChangeDetectionStrategy, Component, output, signal } from '@angular/core';
+import { ReactiveFormsModule } from '@angular/forms';
 import { form, FormField, min, minLength, required } from '@angular/forms/signals';
 import { NewDog } from './dog';
 
 @Component({
   selector: 'app-register-form',
   imports: [ReactiveFormsModule, FormField],
-  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <form (submit)="submit($event)">
       <h2>Inscrire un bouvier</h2>
