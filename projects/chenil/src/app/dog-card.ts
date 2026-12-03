@@ -9,7 +9,7 @@ import { RenderCounter } from './render-counter';
       <img [src]="portrait(dog())" alt="" />
       <h3>{{ dog().name }}</h3>
       <p>{{ dog().trait }}</p>
-      <button (click)="bone.emit()">🦴 {{ bones }}</button>
+      <button (click)="bone.emit()">🦴 {{ bones() }}</button>
       <small>rendus : <b #count></b>{{ renders.touch(count) }}</small>
     </article>
   `,
