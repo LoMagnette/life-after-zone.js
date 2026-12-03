@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnInit,
+  inject,
+  signal,
+  computed,
+} from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Dog, NewDog, loadBones, saveBones } from './dog';
 import { DogCard } from './dog-card';
@@ -21,7 +28,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
       🌟 Chien du jour : <b>{{ dogOfTheDay()?.name }}</b>
     </p>
 
-    <app-search-box [(query)]="query()" (queryChange)="spotlight = 0" />
+    <app-search-box [(query)]="query" (queryChange)="spotlight = 0" />
 
     <section class="grid">
       @for (dog of visible(); track dog.id) {
@@ -47,7 +54,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 export class App implements OnInit {
   private readonly http = inject(HttpClient);
 
-  protected dogs = toSignal(this.http.get<Dog[]>('/data/dogs.json'),{initialValue:[]});
+  protected dogs = toSignal(this.http.get<Dog[]>('/data/dogs.json'), { initialValue: [] });
   protected newcomers = signal<Dog[]>([]);
   protected query = signal<string>('');
   protected bones = signal(loadBones());
@@ -57,21 +64,20 @@ export class App implements OnInit {
   ngOnInit(): void {
     setInterval(() => this.spotlight++, 3000);
   }
-
-  protected visible(): Dog[] {
-    return [...this.newcomers(), ...this.dogs()].filter((dog) =>
+  protected readonly visible = computed(() =>
+    [...this.newcomers(), ...this.dogs()].filter((dog) =>
       dog.name.toLowerCase().includes(this.query().toLowerCase()),
-    );
-  }
+    ),
+  );
 
-  protected totalBones(): number {
-    return Object.values(this.bones()).reduce((sum, n) => sum + n, 0);
-  }
+  protected readonly totalBones = computed(() =>
+    Object.values(this.bones()).reduce((sum, n) => sum + n, 0),
+  );
 
-  protected leaderId(): number | undefined {
+  protected readonly leaderId = computed(() => {
     const [leader] = Object.entries(this.bones()).sort(([, a], [, b]) => b - a);
     return leader ? Number(leader[0]) : undefined;
-  }
+  });
 
   protected dogOfTheDay(): Dog | undefined {
     return this.visible()[this.spotlight % this.visible().length];
