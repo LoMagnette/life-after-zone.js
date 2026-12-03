@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal, computed } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, inject, signal, computed, linkedSignal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Dog, NewDog, loadBones, saveBones } from './dog';
 import { DogCard } from './dog-card';
@@ -21,7 +21,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
       🌟 Chien du jour : <b>{{ dogOfTheDay()?.name }}</b>
     </p>
 
-    <app-search-box [(query)]="query" (queryChange)="spotlight = 0" />
+    <app-search-box [(query)]="query"/>
 
     <section class="grid">
       @for (dog of visible(); track dog.id) {
@@ -51,11 +51,11 @@ export class App implements OnInit {
   protected newcomers = signal<Dog[]>([]);
   protected query = signal('');
   protected bones = signal(loadBones());
-  protected spotlight = 0;
+  protected spotlight = linkedSignal({source: () => this.visible(), computation: () => 0});
   protected toast = '';
 
   ngOnInit(): void {
-    setInterval(() => this.spotlight++, 3000);
+    setInterval(() => this.spotlight.update(v => v+1), 3000);
   }
 
   protected readonly visible = computed(()=>
@@ -74,7 +74,7 @@ export class App implements OnInit {
 
 
   protected dogOfTheDay(): Dog | undefined {
-    return this.visible()[this.spotlight % this.visible().length];
+    return this.visible()[this.spotlight() % this.visible().length];
   }
 
   protected giveBone(dog: Dog): void {
