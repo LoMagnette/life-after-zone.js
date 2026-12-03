@@ -56,6 +56,8 @@ export type Slide = Base &
         beats?: number;
         hero?: boolean;
         mono?: boolean;
+        /** Logo épinglé dans le coin de la carte de titre (ex. l'événement sur la couverture). */
+        logo?: IconText;
       }
   );
 

@@ -6,6 +6,10 @@
     "subtitle": "Quand le futur devient la valeur par défaut",
     "meta": "Loïc Magnette",
     "hero": true,
+    "logo": {
+      "icon": "/images/devday.png",
+      "text": "DevDay"
+    },
     "notes": "Accueil. C'est la suite de 'Faster, Lighter, Stronger'. Ce soir: comment on arrive à une app Angular sans zone.js, et ce qu'Angular 21 et 22 changent pour nous. Le chien et la mascotte vont jouer chaque idée: le texte reste minimal, c'est la scène qui raconte."
   },
   {

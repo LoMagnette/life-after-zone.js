@@ -561,6 +561,19 @@ $paper-lift:
   .subtitle { margin-top: 1.2cqw; font-size: 2.6cqw; color: #4f4258; max-width: none; }
   h2 + .subtitle { font-family: var(--mono); font-size: 1.5cqw; margin-top: 0.6cqw; }
   .meta { margin-top: 1.6cqw; font-size: 1.9cqw; color: #5f5268; }
+  // Logo épinglé dans le coin de la carte: un autocollant, de travers, avec la même ombre que le papier.
+  .logo {
+    position: absolute;
+    top: -2.4cqw;
+    right: -2.4cqw;
+    width: 7.5cqw;
+    height: auto;
+    border: 0.22cqw solid var(--ink);
+    border-radius: 0.8cqw;
+    box-shadow: $paper-lift;
+    rotate: 8deg;
+    animation: place 0.25s 0.3s steps(1) both;
+  }
 }
 
 .card.strip,

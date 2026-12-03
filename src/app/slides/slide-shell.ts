@@ -114,6 +114,9 @@ function pseudo(i: number, k: number): number {
               <!-- Cartes en papier posées sur le plateau: le titre, puis une ligne par étape. -->
               <section class="slide paper" [class.hero]="s.hero">
                 <div class="card heading">
+                  @if (s.logo) {
+                    <img class="logo" [src]="s.logo.icon" [alt]="s.logo.text" width="447" height="447" />
+                  }
                   @if (s.hero) {
                     <h1>{{ s.title }}</h1>
                   } @else {
