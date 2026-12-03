@@ -7,7 +7,6 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     // Le monde d'avant: zone.js (importé dans polyfills.ts) relance la détection de changements après chaque
     // clic, chaque setTimeout, chaque réponse HTTP. Depuis Angular 21, il faut le demander explicitement.
-    provideZoneChangeDetection({ eventCoalescing: true }),
     provideHttpClient(withFetch(), withInterceptors([slowNetwork])),
   ],
 };
