@@ -1,19 +1,8 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  OnInit,
-  inject,
-  signal,
-  computed,
-  linkedSignal,
-  effect,
-} from '@angular/core';
-import { HttpClient, httpResource } from '@angular/common/http';
-import { Dog, NewDog, loadBones, saveBones } from './dog';
+import { Component, computed, effect, inject, linkedSignal, OnInit, signal } from '@angular/core';
+import { Dog, loadBones, NewDog, saveBones } from './dog';
 import { DogCard } from './dog-card';
 import { RegisterForm } from './register-form';
 import { SearchBox } from './search-box';
-import { toSignal } from '@angular/core/rxjs-interop';
 import { DogService } from './dog-service';
 
 @Component({
@@ -56,7 +45,6 @@ import { DogService } from './dog-service';
   `,
 })
 export class App implements OnInit {
-  private readonly http = inject(HttpClient);
   private readonly service = inject(DogService);
 
   protected dogs = this.service.getDogs();
