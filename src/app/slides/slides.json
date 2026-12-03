@@ -201,13 +201,14 @@
     "title": "Références",
     "mono": true,
     "items": [
-      "angular.dev/guide/zoneless",
-      "angular.dev/guide/signals",
-      "angular.dev/reference/migrations",
-      "angular.dev/ai/mcp",
       "github.com/LoMagnette"
     ],
-    "notes": "VÉRIFIER chaque URL avant le talk. Ajouter le lien du repo de la démo."
+    "notes": "Le QR code mène au repo du talk, github.com/LoMagnette/life-after-zone.js : les slides et la démo, une étape par commit (tags chenil-0 …). Le reste de mes projets est sur github.com/LoMagnette.",
+    "beats": 0,
+    "qr": {
+      "icon": "/images/slides.png",
+      "text": "Slides et démo"
+    }
   },
   {
     "id": "feedback",

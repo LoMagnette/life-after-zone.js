@@ -576,6 +576,18 @@ $paper-lift:
   }
 }
 
+// QR code: une grande carte blanche (le contraste compte pour le scanner), légèrement de travers.
+.card.qr {
+  --r: 1.2deg;
+  margin: 0.6cqw 0 0;
+  width: 26cqw;
+  padding: 1cqw 1cqw 0.6cqw;
+  background: #fff;
+  animation-delay: 0.2s;
+  img { display: block; width: 100%; height: auto; }
+  figcaption { margin-top: 0.3cqw; text-align: center; font-size: 1.8cqw; font-weight: 700; }
+}
+
 .card.strip,
 .card.strip:first-child {
   color: var(--ink);

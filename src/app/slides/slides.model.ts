@@ -58,6 +58,8 @@ export type Slide = Base &
         mono?: boolean;
         /** Logo épinglé dans le coin de la carte de titre (ex. l'événement sur la couverture). */
         logo?: IconText;
+        /** QR code sur sa propre carte, assez grand pour être scanné depuis la salle (`text`: la légende). */
+        qr?: IconText;
       }
   );
 

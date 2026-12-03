@@ -132,9 +132,15 @@ function pseudo(i: number, k: number): number {
                 @if (s.items) {
                   <ul [class.mono]="s.mono">
                     @for (item of s.items; track $index; let i = $index) {
-                      <li class="card strip" [class.shown]="i < beat()">{{ item }}</li>
+                      <li class="card strip" [class.shown]="s.beats === 0 || i < beat()">{{ item }}</li>
                     }
                   </ul>
+                }
+                @if (s.qr) {
+                  <figure class="card qr">
+                    <img [src]="s.qr.icon" [alt]="'QR code : ' + s.qr.text" width="450" height="450" />
+                    <figcaption>{{ s.qr.text }}</figcaption>
+                  </figure>
                 }
               </section>
             }
