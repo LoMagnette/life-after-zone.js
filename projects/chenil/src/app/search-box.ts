@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, model } from '@angular/core';
 
 @Component({
   selector: 'app-search-box',
-  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <input #box placeholder="Chercher un bouvier…" [value]="query()" (input)="search(box.value)" />
     @if (query) {

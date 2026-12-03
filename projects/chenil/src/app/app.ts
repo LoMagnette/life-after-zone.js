@@ -18,7 +18,6 @@ import { toSignal } from '@angular/core/rxjs-interop';
 @Component({
   selector: 'app-root',
   imports: [DogCard, RegisterForm, SearchBox],
-  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <header>
       <h1>🐾 Le Chenil</h1>

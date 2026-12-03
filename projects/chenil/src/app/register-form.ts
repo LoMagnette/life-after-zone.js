@@ -6,7 +6,6 @@ import { NewDog } from './dog';
 @Component({
   selector: 'app-register-form',
   imports: [ReactiveFormsModule, FormField],
-  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <form (submit)="submit()">
       <h2>Inscrire un bouvier</h2>
