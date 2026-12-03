@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Dog, NewDog, loadBones, saveBones } from './dog';
 import { DogCard } from './dog-card';
@@ -22,7 +22,7 @@ import { SearchBox } from './search-box';
 
     <section class="grid">
       @for (dog of visible(); track dog.id) {
-        <app-dog-card [dog]="dog" [bones]="bones[dog.id] ?? 0" [class.leader]="dog.id === leaderId()" (bone)="giveBone(dog)" />
+        <app-dog-card [dog]="dog" [bones]="bones()[dog.id] ?? 0" [class.leader]="dog.id === leaderId()" (bone)="giveBone(dog)" />
       }
     </section>
 
@@ -39,28 +39,28 @@ import { SearchBox } from './search-box';
 export class App implements OnInit {
   private readonly http = inject(HttpClient);
 
-  protected dogs: Dog[] = [];
-  protected newcomers: Dog[] = [];
-  protected query = '';
-  protected bones = loadBones();
+  protected dogs= signal<Dog[]>([]);
+  protected newcomers = signal<Dog[]>([]);
+  protected query = signal('');
+  protected bones = signal(loadBones());
   protected spotlight = 0;
   protected toast = '';
 
   ngOnInit(): void {
-    this.http.get<Dog[]>('/data/dogs.json').subscribe((dogs) => (this.dogs = dogs));
+    this.http.get<Dog[]>('/data/dogs.json').subscribe((dogs) => (this.dogs.set(dogs)));
     setInterval(() => this.spotlight++, 3000);
   }
 
   protected visible(): Dog[] {
-    return [...this.newcomers, ...this.dogs].filter((dog) => dog.name.toLowerCase().includes(this.query.toLowerCase()));
+    return [...this.newcomers(), ...this.dogs()].filter((dog) => dog.name.toLowerCase().includes(this.query().toLowerCase()));
   }
 
   protected totalBones(): number {
-    return Object.values(this.bones).reduce((sum, n) => sum + n, 0);
+    return Object.values(this.bones()).reduce((sum, n) => sum + n, 0);
   }
 
   protected leaderId(): number | undefined {
-    const [leader] = Object.entries(this.bones).sort(([, a], [, b]) => b - a);
+    const [leader] = Object.entries(this.bones()).sort(([, a], [, b]) => b - a);
     return leader ? Number(leader[0]) : undefined;
   }
 
@@ -69,12 +69,15 @@ export class App implements OnInit {
   }
 
   protected giveBone(dog: Dog): void {
-    this.bones = { ...this.bones, [dog.id]: (this.bones[dog.id] ?? 0) + 1 };
-    saveBones(this.bones);
+    this.bones.update((bones) => ({ ...bones, [dog.id]: (bones[dog.id] ?? 0) + 1 }));
+    saveBones(this.bones());
   }
 
   protected register(dog: NewDog): void {
-    this.newcomers = [{ ...dog, id: Date.now(), coat: 'noir', age: 1, trait: 'Tout nouveau au chenil.' }, ...this.newcomers];
+    this.newcomers.update((dogs) => ([
+      { ...dog, id: Date.now(), coat: 'noir', age: 1, trait: 'Tout nouveau au chenil.' },
+      ...dogs,
+    ]));
     this.toast = `Bienvenue ${dog.name} !`;
     setTimeout(() => (this.toast = ''), 2500);
   }
