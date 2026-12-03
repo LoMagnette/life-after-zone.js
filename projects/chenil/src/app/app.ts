@@ -1,6 +1,5 @@
-import { Component, OnInit, computed, effect, linkedSignal, signal, inject } from '@angular/core';
-import { httpResource } from '@angular/common/http';
-import { Dog, NewDog, loadBones, saveBones } from './dog';
+import { Component, computed, effect, inject, linkedSignal, OnInit, signal } from '@angular/core';
+import { Dog, loadBones, NewDog, saveBones } from './dog';
 import { DogCard } from './dog-card';
 import { RegisterForm } from './register-form';
 import { SearchBox } from './search-box';
@@ -15,18 +14,27 @@ import { DogService } from './dog-service';
       <span class="stat">🦴 {{ totalBones() }} os donnés</span>
       <button class="primary" (click)="dialog.showModal()">+ Inscrire un bouvier</button>
     </header>
+    @if (dogs.isLoading()) {
+      Le chenil se réveille...
+    }
+    <p class="card spotlight">
+      🌟 Chien du jour : <b>{{ dogOfTheDay()?.name }}</b>
+    </p>
 
     @if (dogs.isLoading()) {
       <p class="loading">🐕 Le chenil se réveille…</p>
     }
 
-    <p class="card spotlight">🌟 Chien du jour : <b>{{ dogOfTheDay()?.name }}</b></p>
-
     <app-search-box [(query)]="query" />
 
     <section class="grid">
       @for (dog of visible(); track dog.id) {
-        <app-dog-card [dog]="dog" [bones]="bones()[dog.id] ?? 0" [class.leader]="dog.id === leaderId()" (bone)="giveBone(dog)" />
+        <app-dog-card
+          [dog]="dog"
+          [bones]="bones()[dog.id] ?? 0"
+          [class.leader]="dog.id === leaderId()"
+          (bone)="giveBone(dog)"
+        />
       }
     </section>
 
@@ -35,33 +43,38 @@ import { DogService } from './dog-service';
       <app-register-form (registered)="register($event); dialog.close()" />
     </dialog>
 
-    @if (toast()) {
-      <p class="toast">{{ toast() }}</p>
+    @if (toast) {
+      <p class="toast">{{ toast }}</p>
     }
   `,
 })
 export class App implements OnInit {
-  private readonly dogsService = inject(DogService);
-  protected readonly dogs = this.dogsService.getDogs();
-  protected readonly newcomers = signal<Dog[]>([]);
-  protected readonly query = signal('');
-  protected readonly bones = signal(loadBones());
-  protected readonly spotlight = linkedSignal({ source: () => this.visible(), computation: () => 0 });
-  protected readonly toast = signal('');
+  private readonly service = inject(DogService);
+
+  protected dogs = this.service.getDogs();
+  protected newcomers = signal<Dog[]>([]);
+  protected query = signal('');
+  protected bones = signal(loadBones());
+  protected spotlight = linkedSignal({ source: () => this.visible(), computation: () => 0 });
+  protected toast = '';
 
   constructor() {
     effect(() => saveBones(this.bones()));
   }
 
   ngOnInit(): void {
-    setInterval(() => this.spotlight.update((n) => n + 1), 3000);
+    setInterval(() => this.spotlight.update((v) => v + 1), 3000);
   }
 
   protected readonly visible = computed(() =>
-    [...this.newcomers(), ...this.dogs.value()].filter((dog) => dog.name.toLowerCase().includes(this.query().toLowerCase())),
+    [...this.newcomers(), ...this.dogs.value()].filter((dog) =>
+      dog.name.toLowerCase().includes(this.query().toLowerCase()),
+    ),
   );
 
-  protected readonly totalBones = computed(() => Object.values(this.bones()).reduce((sum, n) => sum + n, 0));
+  protected readonly totalBones = computed(() =>
+    Object.values(this.bones()).reduce((sum, n) => sum + n, 0),
+  );
 
   protected readonly leaderId = computed(() => {
     const [leader] = Object.entries(this.bones()).sort(([, a], [, b]) => b - a);
@@ -77,8 +90,11 @@ export class App implements OnInit {
   }
 
   protected register(dog: NewDog): void {
-    this.newcomers.update((dogs) => [{ ...dog, id: Date.now(), coat: 'noir', age: 1, trait: 'Tout nouveau au chenil.' }, ...dogs]);
-    this.toast.set(`Bienvenue ${dog.name} !`);
-    setTimeout(() => this.toast.set(''), 2500);
+    this.newcomers.update((dogs) => [
+      { ...dog, id: Date.now(), coat: 'noir', age: 1, trait: 'Tout nouveau au chenil.' },
+      ...dogs,
+    ]);
+    this.toast = `Bienvenue ${dog.name} !`;
+    setTimeout(() => (this.toast = ''), 2500);
   }
 }

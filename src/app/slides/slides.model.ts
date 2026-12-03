@@ -56,6 +56,12 @@ export type Slide = Base &
         beats?: number;
         hero?: boolean;
         mono?: boolean;
+        /** Logo épinglé dans le coin de la carte de titre (ex. l'événement sur la couverture). */
+        logo?: IconText;
+        /** QR code sur sa propre carte, assez grand pour être scanné depuis la salle (`text`: la légende). */
+        qr?: IconText;
+        /** Mes réseaux, en pastilles (comme sur la slide « Qui suis-je »). */
+        socials?: SocialGroup[];
       }
   );
 

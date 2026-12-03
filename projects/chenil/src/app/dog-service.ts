@@ -4,7 +4,7 @@ import { Dog } from './dog';
 
 @Service()
 export class DogService {
-  getDogs(){
+  getDogs() {
     return httpResource<Dog[]>(() => '/data/dogs.json', { defaultValue: [] });
   }
 }

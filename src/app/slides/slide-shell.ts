@@ -112,8 +112,11 @@ function pseudo(i: number, k: number): number {
             }
             @case ('paper') {
               <!-- Cartes en papier posées sur le plateau: le titre, puis une ligne par étape. -->
-              <section class="slide paper" [class.hero]="s.hero">
+              <section class="slide paper" [class.hero]="s.hero" [class.with-qr]="!!s.qr">
                 <div class="card heading">
+                  @if (s.logo) {
+                    <img class="logo" [src]="s.logo.icon" [alt]="s.logo.text" width="447" height="447" />
+                  }
                   @if (s.hero) {
                     <h1>{{ s.title }}</h1>
                   } @else {
@@ -129,9 +132,27 @@ function pseudo(i: number, k: number): number {
                 @if (s.items) {
                   <ul [class.mono]="s.mono">
                     @for (item of s.items; track $index; let i = $index) {
-                      <li class="card strip" [class.shown]="i < beat()">{{ item }}</li>
+                      <li class="card strip" [class.shown]="s.beats === 0 || i < beat()">{{ item }}</li>
                     }
                   </ul>
+                }
+                @if (s.socials) {
+                  <ul class="socials">
+                    @for (g of s.socials; track g.text) {
+                      <li class="card social">
+                        @for (icon of g.icons; track icon) {
+                          <img [src]="icon" alt="" width="64" height="64" />
+                        }
+                        <span>{{ g.text }}</span>
+                      </li>
+                    }
+                  </ul>
+                }
+                @if (s.qr) {
+                  <figure class="card qr">
+                    <img [src]="s.qr.icon" [alt]="'QR code : ' + s.qr.text" width="450" height="450" />
+                    <figcaption>{{ s.qr.text }}</figcaption>
+                  </figure>
                 }
               </section>
             }

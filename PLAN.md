@@ -65,10 +65,10 @@ Pas une démo, un récap. Si on a compris les démos, la migration n'a rien de m
 - un écran qui ne bouge plus avec OnPush, c'est un champ simple qui doit devenir un `signal` (le toast de chenil-8) ;
 - et quand tout est signal + OnPush, retirer zone.js ne casse rien (chenil-9) ;
 - un `subscribe` qui écrit dans un champ, c'est un `toSignal()` (chenil-2), puis une `resource` (chenil-10).
-Trois réflexes : une version à la fois ; OnPush puis signaux ; mode hybride puis retrait de zone.js. Tests : `whenStable()`.
+Bonne nouvelle : une majeure par an au lieu de tous les 6 mois (slide « Une majeure par an », juste avant le plan), donc moins de marches à enchaîner. Trois réflexes : une version à la fois ; OnPush puis signaux ; mode hybride puis retrait de zone.js. Tests : `whenStable()`.
 
 ### 7. Et après ? (4 min)
-- **Selectorless components** : importer le composant par sa classe dans le template, fin des `selector`/`imports` à synchroniser.
+- ~~**Selectorless components**~~ : mis en pause par l'équipe Angular, retiré du deck.
 - **Mutations** : l'écriture comme la lecture, avec état (`pending`, `error`). Ce qui existe déjà (NgRx Toolkit, TanStack) et ce que l'équipe Angular explore.
 - Pas un engagement de roadmap : « probablement pas en production demain ».
 
