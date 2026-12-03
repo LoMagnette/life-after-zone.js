@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { Component, input, output } from '@angular/core';
 import { Dog, portrait } from './dog';
 import { RenderCounter } from './render-counter';
 
@@ -15,9 +15,9 @@ import { RenderCounter } from './render-counter';
   `,
 })
 export class DogCard {
-  dog = input.required<Dog>();
-  bones = input<number>(0);
-  bone = output<void>();
+  readonly dog = input.required<Dog>();
+  readonly bones = input(0);
+  readonly bone = output();
 
   protected readonly portrait = portrait;
   protected readonly renders = new RenderCounter();

@@ -1,10 +1,8 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal, computed, linkedSignal, effect } from '@angular/core';
-import { HttpClient, httpResource } from '@angular/common/http';
-import { Dog, NewDog, loadBones, saveBones } from './dog';
+import { Component, computed, effect, inject, linkedSignal, OnInit, signal } from '@angular/core';
+import { Dog, loadBones, NewDog, saveBones } from './dog';
 import { DogCard } from './dog-card';
 import { RegisterForm } from './register-form';
 import { SearchBox } from './search-box';
-import { toSignal } from '@angular/core/rxjs-interop';
 import { DogService } from './dog-service';
 
 @Component({
@@ -16,14 +14,18 @@ import { DogService } from './dog-service';
       <span class="stat">🦴 {{ totalBones() }} os donnés</span>
       <button class="primary" (click)="dialog.showModal()">+ Inscrire un bouvier</button>
     </header>
-    @if(dogs.isLoading()){
+    @if (dogs.isLoading()) {
       Le chenil se réveille...
     }
     <p class="card spotlight">
       🌟 Chien du jour : <b>{{ dogOfTheDay()?.name }}</b>
     </p>
 
-    <app-search-box [(query)]="query"/>
+    @if (dogs.isLoading()) {
+      <p class="loading">🐕 Le chenil se réveille…</p>
+    }
+
+    <app-search-box [(query)]="query" />
 
     <section class="grid">
       @for (dog of visible(); track dog.id) {
@@ -53,33 +55,31 @@ export class App implements OnInit {
   protected newcomers = signal<Dog[]>([]);
   protected query = signal('');
   protected bones = signal(loadBones());
-  protected spotlight = linkedSignal({source: () => this.visible(), computation: () => 0});
+  protected spotlight = linkedSignal({ source: () => this.visible(), computation: () => 0 });
   protected toast = '';
 
   constructor() {
-    effect(
-      () => saveBones(this.bones())
-    );
+    effect(() => saveBones(this.bones()));
   }
 
   ngOnInit(): void {
-    setInterval(() => this.spotlight.update(v => v+1), 3000);
+    setInterval(() => this.spotlight.update((v) => v + 1), 3000);
   }
 
-  protected readonly visible = computed(()=>
+  protected readonly visible = computed(() =>
     [...this.newcomers(), ...this.dogs.value()].filter((dog) =>
       dog.name.toLowerCase().includes(this.query().toLowerCase()),
-      )
+    ),
   );
 
-  protected readonly totalBones = computed(() => Object.values(this.bones()).reduce((sum, n) => sum + n, 0));
+  protected readonly totalBones = computed(() =>
+    Object.values(this.bones()).reduce((sum, n) => sum + n, 0),
+  );
 
-  protected readonly leaderId = computed( () => {
+  protected readonly leaderId = computed(() => {
     const [leader] = Object.entries(this.bones()).sort(([, a], [, b]) => b - a);
     return leader ? Number(leader[0]) : undefined;
-
   });
-
 
   protected dogOfTheDay(): Dog | undefined {
     return this.visible()[this.spotlight() % this.visible().length];
