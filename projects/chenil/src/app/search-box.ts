@@ -4,7 +4,7 @@ import { ChangeDetectionStrategy, Component, model } from '@angular/core';
   selector: 'app-search-box',
   template: `
     <input #box placeholder="Chercher un bouvier…" [value]="query()" (input)="search(box.value)" />
-    @if (query) {
+    @if (query()) {
       <button class="clear" title="Effacer" (click)="search('')">×</button>
     }
   `,
