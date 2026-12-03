@@ -14,6 +14,7 @@ import { DogCard } from './dog-card';
 import { RegisterForm } from './register-form';
 import { SearchBox } from './search-box';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { DogService } from './dog-service';
 
 @Component({
   selector: 'app-root',
@@ -56,8 +57,9 @@ import { toSignal } from '@angular/core/rxjs-interop';
 })
 export class App implements OnInit {
   private readonly http = inject(HttpClient);
+  private readonly service = inject(DogService);
 
-  protected dogs = httpResource<Dog[]>(() => '/data/dogs.json', { defaultValue: [] });
+  protected dogs = this.service.getDogs();
   protected newcomers = signal<Dog[]>([]);
   protected query = signal<string>('');
   protected bones = signal(loadBones());
