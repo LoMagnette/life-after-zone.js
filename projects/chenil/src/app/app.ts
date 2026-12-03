@@ -4,6 +4,7 @@ import { Dog, NewDog, loadBones, saveBones } from './dog';
 import { DogCard } from './dog-card';
 import { RegisterForm } from './register-form';
 import { SearchBox } from './search-box';
+import { toSignal } from '@angular/core/rxjs-interop';
 
 @Component({
   selector: 'app-root',
@@ -46,7 +47,7 @@ import { SearchBox } from './search-box';
 export class App implements OnInit {
   private readonly http = inject(HttpClient);
 
-  protected dogs = signal<Dog[]>([]);
+  protected dogs = toSignal(this.http.get<Dog[]>('/data/dogs.json'),{initialValue:[]});
   protected newcomers = signal<Dog[]>([]);
   protected query = signal<string>('');
   protected bones = signal(loadBones());
@@ -54,7 +55,6 @@ export class App implements OnInit {
   protected toast = '';
 
   ngOnInit(): void {
-    this.http.get<Dog[]>('/data/dogs.json').subscribe((dogs) => this.dogs.set(dogs));
     setInterval(() => this.spotlight++, 3000);
   }
 
