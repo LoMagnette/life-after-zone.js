@@ -60,6 +60,8 @@ export type Slide = Base &
         logo?: IconText;
         /** QR code sur sa propre carte, assez grand pour être scanné depuis la salle (`text`: la légende). */
         qr?: IconText;
+        /** Mes réseaux, en pastilles (comme sur la slide « Qui suis-je »). */
+        socials?: SocialGroup[];
       }
   );
 

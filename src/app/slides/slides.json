@@ -203,12 +203,22 @@
     "items": [
       "github.com/LoMagnette"
     ],
-    "notes": "Le QR code mène au repo du talk, github.com/LoMagnette/life-after-zone.js : les slides et la démo, une étape par commit (tags chenil-0 …). Le reste de mes projets est sur github.com/LoMagnette.",
+    "notes": "Le QR code mène au repo du talk, github.com/LoMagnette/life-after-zone.js : les slides et la démo, une étape par commit (tags chenil-0 …). Le reste de mes projets est sur github.com/LoMagnette. Et partout ailleurs (Bluesky, GitHub, LinkedIn) : @LoMagnette.",
     "beats": 0,
     "qr": {
       "icon": "/images/slides.png",
       "text": "Slides et démo"
-    }
+    },
+    "socials": [
+      {
+        "icons": [
+          "/images/bluesky.png",
+          "/images/github.png",
+          "/images/linkedin.png"
+        ],
+        "text": "@LoMagnette"
+      }
+    ]
   },
   {
     "id": "feedback",
@@ -217,6 +227,10 @@
     "subtitle": "Vos retours m’intéressent",
     "meta": "@LoMagnette · lomagnette.github.io",
     "hero": true,
-    "notes": "Questions. Donner du feedback, pas seulement à moi, à tous les speakers. Ajouter le QR code / lien de feedback de l'événement."
+    "notes": "Questions. Donner du feedback, pas seulement à moi, à tous les speakers. Le QR code mène au feedback de la session sur OpenFeedback (openfeedback.io/devday2026/0/1274398).",
+    "qr": {
+      "icon": "/images/feedback.png",
+      "text": "Votre avis"
+    }
   }
 ]

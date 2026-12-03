@@ -576,11 +576,37 @@ $paper-lift:
   }
 }
 
+// Mes réseaux en pastille de papier: les icônes, puis le pseudo.
+.slide.paper .socials { display: flex; flex-direction: column; gap: 0.8cqw; margin: 0; padding: 0 0 0 1cqw; list-style: none; }
+.card.social {
+  --r: -0.8deg;
+  display: flex;
+  align-items: center;
+  gap: 0.6cqw;
+  padding: 0.5cqw 1.6cqw 0.5cqw 0.8cqw;
+  border-radius: 99px;
+  color: var(--ink);
+  font-size: 2.2cqw;
+  font-weight: 600;
+  animation-delay: 0.1s;
+  img { width: 2.6cqw; height: 2.6cqw; border-radius: 0.6cqw; }
+  span { margin-left: 0.6cqw; }
+}
+
+// Slide de titre (hero) avec un QR code: la carte et le QR côte à côte, le QR un peu plus petit.
+.slide.paper.hero.with-qr {
+  flex-direction: row;
+  align-items: center;
+  gap: 2cqw;
+  max-width: 62cqw;
+  .card.qr { width: 18cqw; margin: 0; }
+}
+
 // QR code: une grande carte blanche (le contraste compte pour le scanner), légèrement de travers.
 .card.qr {
   --r: 1.2deg;
   margin: 0.6cqw 0 0;
-  width: 26cqw;
+  width: 24cqw;
   padding: 1cqw 1cqw 0.6cqw;
   background: #fff;
   animation-delay: 0.2s;
